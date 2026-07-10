@@ -18,9 +18,9 @@ export default function Experience() {
   return (
     <section id="experience" ref={ref} className="scroll-mt-28 mb-28 sm:mb-40">
       <SectionHeading>My experience</SectionHeading>
-      <VerticalTimeline lineColor="">
-        {experiencesData.map((item, index) => (
-          <React.Fragment key={index}>
+      <VerticalTimeline lineColor="" layout="1-column-left" animate={false}>
+        {experiencesData.map((item) => (
+          <React.Fragment key={item.title}>
             <VerticalTimelineElement
               contentStyle={{
                 background:
@@ -37,6 +37,7 @@ export default function Experience() {
                     : "0.4rem solid rgba(255, 255, 255, 0.5)",
               }}
               date={item.date}
+              visible
               icon={item.icon}
               iconStyle={{
                 background:
