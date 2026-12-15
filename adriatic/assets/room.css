@@ -1,0 +1,135 @@
+*{box-sizing:border-box}body{margin:0;color:#fffcf6;background:#0e1114;font:540 16px DM,Arial,sans-serif;letter-spacing:-.03em}
+html{scrollbar-width:none}::-webkit-scrollbar{display:none}html:has(dialog[open]){overflow:hidden}
+#route{height:902vh;height:902svh}
+#stage{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
+#loading{position:absolute;inset:30% auto auto 7%;font-size:clamp(20px,3vw,54px);max-width:85%}
+h2{font:670 1.65em/.98 Man,sans-serif;margin:0 0 .45em;letter-spacing:-.077em}
+#loading p,#loading a{font-size:.72em}
+.sr,#journal #copy{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
+a,button,select{font:inherit;color:inherit;background:none;border:0;border-radius:0;text-decoration:none;letter-spacing:inherit;padding:0;cursor:pointer}
+a:hover,button:hover{text-decoration:underline}
+:focus-visible{outline:2px solid #fff;box-shadow:0 0 0 4px #09244a;outline-offset:0}
+[hidden]{display:none!important}
+#canvas{display:block;width:100%;height:100%}
+#targets>*{position:absolute;display:block;color:transparent;user-select:none;-webkit-tap-highlight-color:transparent}
+#targets [hidden]{display:none}
+#targets .object{touch-action:none;cursor:grab}
+#targets .object:active{cursor:grabbing}
+#message{position:absolute;left:50%;transform:translateX(-50%);bottom:14%;font-size:15px;z-index:30;background:#131414ef;color:white;border-radius:26px;padding:12px 19px;pointer-events:none;white-space:nowrap}
+#message:empty{display:none}
+dialog{border:none;background:none;color:white;text-align:left;overflow:auto;max-height:92dvh}
+dialog::backdrop{background:#080e18a6;backdrop-filter:blur(8px)}
+#journal{position:fixed;inset:auto 0 4% 0;margin:0 auto;width:max-content;text-align:center;padding:15px 20px;font-size:clamp(14px,1.4vw,25px)}
+#journal div:last-child{display:flex;justify-content:center;gap:2em}
+#journal::backdrop{background:none;backdrop-filter:none}
+[data-dismiss]{float:right;font-size:16px;padding:3px}
+@media (max-width:660px),(max-aspect-ratio:1/1){
+#journal{width:100%;bottom:3%;max-height:34vh;display:none}
+#journal[open]{display:block}
+#journal #copy{position:static;width:auto;height:auto;white-space:normal;clip-path:none}
+#copy h2{display:none}#copy p{font-size:clamp(14px,3.8vw,22px);max-width:30em;margin:0 auto 2em;text-align:left}
+}
+@media(max-height:490px){#journal #copy{display:none}#journal{padding:8px;bottom:1%}}
+#journal{bottom:2.8%;font:560 clamp(15px,1.14vw,21px) DM,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 8px #000b}
+#journal button{float:none;font-size:inherit;text-shadow:inherit}
+#journal div:last-child{align-items:center}
+@media(max-height:500px){#journal{bottom:1%;padding:5px}}
+html:has(#journal[open]) #targets{pointer-events:none}
+
+#journal[open]{animation:showpage .36s .53s both}
+@keyframes showpage{0%{opacity:0;transform:translateY(7px)}100%{opacity:1;transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){#journal[open]{animation:none}}
+
+#loading{position:absolute;inset:0;max-width:none;z-index:65;background:#f6f5ee;color:#141818;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:21px;font-family:Mona,Arial,sans-serif;pointer-events:auto}
+#loading[hidden]{display:none}
+#loading.exit{transform:translateY(-101%);pointer-events:none}
+#loading p{margin:0;font:500 13px Mona,Arial;letter-spacing:-.015em}
+#loading a{font:500 15px Mona,Arial}
+#loading:not(.failed) a{display:none}
+#phoneCard{--phoneWidth:min(365px,90vw,46dvh);width:max(267px,var(--phoneWidth));max-width:94vw;height:min(91dvh,calc(var(--phoneWidth)*2.035));min-height:min(480px,91dvh);max-height:91dvh;color:#fff;border:6px solid #0b0c0f;outline:1.5px solid #afada4;box-shadow:0 12px 58px #07111a77,inset 0 0 1px #ffffff90;border-radius:clamp(34px,6dvh,52px);padding:0;background:#184a67;font-family:Mona,Arial,sans-serif}
+#phoneCard .wall{position:relative;display:flex;flex-direction:column;min-height:100%;isolation:isolate;text-align:center;padding:11px 11px 12px}
+#phoneCard .wall>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:25% center;z-index:-3}
+.wall:before{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0b325f88,#0d304329 28%,transparent 41%,#07192794 56%,#061825e8 74%,#0d2438cc);z-index:-1}
+#phoneCard .island{background:#060809;width:30%;height:clamp(19px,3.35dvh,27px);border-radius:24px;margin:0 auto}
+#phoneCard [data-dismiss]{position:absolute;right:13px;top:10px;width:40px;height:40px;display:grid;place-items:center}
+#phoneCard button svg{width:27px;height:27px;padding:6px;border-radius:50%;background:#142c485c;transition:background .16s}
+#phoneCard button:hover svg{background:#102539bc}
+#phoneCard #today{margin-top:clamp(21px,4.3dvh,39px);font-size:clamp(14px,2dvh,17px);font-weight:530;letter-spacing:-.025em}
+#phoneCard #clock{font-weight:510;font-size:clamp(63px,11dvh,92px);letter-spacing:-.036em;line-height:1.04;font-variant-numeric:tabular-nums}
+#phoneCard .owner{margin-top:auto;padding-top:clamp(43px,10dvh,112px)}
+#phoneCard h2{font:560 clamp(26px,4.17dvh,34px)/1.07 Mona,Arial;letter-spacing:-.043em;margin:0 0 7px}
+#phoneCard .number{font:470 14px Mona,Arial;letter-spacing:.01em;color:#e9f1f8}
+#phoneCard .apps{display:grid;grid-template-columns:repeat(4,1fr);margin:clamp(16px,3.7dvh,36px) 2px 0}
+#phoneCard .apps a{display:flex;align-items:center;flex-direction:column;gap:7px;letter-spacing:-.01em;font-size:12px;line-height:1.32}
+#phoneCard .apps span{width:clamp(45px,6.65dvh,56px);aspect-ratio:1;display:grid;place-items:center;border-radius:24%;background:var(--tile);box-shadow:inset 0 1px 1.3px #ffffff47,0 4px 11px #00142728;transition:transform .2s ease-out}
+#phoneCard .apps svg{width:65%;fill:white}
+#phoneCard a:hover{text-decoration:none}
+#phoneCard .apps a:hover span{transform:translateY(-3px)}
+#phoneCard .apps a:active span{transform:scale(.94)}
+#phoneCard #vcard{margin:clamp(17px,4dvh,35px) auto 0;display:flex;align-items:center;gap:9px;padding:13px 22px;font:540 14px Mona,Arial;background:#fbfaf4;color:#121d21;border-radius:32px;letter-spacing:-.012em}
+#phoneCard #vcard:hover{background:#dce7ee}
+#phoneCard #vcard svg{width:16px}
+#phoneCard .wall:after{content:'';display:block;margin:clamp(15px,3.5dvh,32px) auto 0;width:34%;height:4px;background:#fff;border-radius:12px}
+#phoneCard :focus-visible{outline-offset:3px;border-radius:12px}
+#phoneCard [data-dismiss]:focus-visible{border-radius:100%}
+@media(max-height:550px){
+ #phoneCard .owner{padding-top:27px}
+ #phoneCard #today{display:none}
+ #phoneCard #clock{font-size:45px;margin-top:8px}
+}
+@media(max-height:430px){#phoneCard #clock{display:none}#phoneCard .owner{padding-top:17px}}
+@media(prefers-reduced-motion:reduce){#loading,#loading .track i,#phoneCard[open],#phoneCard .apps span{animation:none;transition:none}}
+
+#phoneCard [data-dismiss]:focus-visible{outline-offset:-6px;outline-width:1px;box-shadow:none}
+@media(max-aspect-ratio:11299/10000){
+ #journal,#journal button,#journal a{color:#10181b;text-shadow:none}
+ #journal #copy p{font-family:Mona,sans-serif;font-weight:510;line-height:1.35;letter-spacing:-.018em}
+ #journal :focus-visible{outline:2px solid #134572;outline-offset:3px;box-shadow:none}
+}
+#loading{font-family:Satoshi,Arial,sans-serif;transition:transform 1s cubic-bezier(.45,.04,.32,1)}
+.dial{width:144px;display:grid;place-items:center}
+.dial>*{grid-area:1/1}
+.dial svg{transform:rotate(-90deg);fill:none;width:100%;stroke:#151d2321;stroke-width:1.55}
+.dial .arc{stroke:#111719;stroke-width:2.1;stroke-linecap:round;stroke-dasharray:100 100;stroke-dashoffset:100}
+.dial span{font-size:25px;letter-spacing:-.04em;font-variant-numeric:tabular-nums}
+.dial b{font-weight:550}
+.dial small{font-size:.52em;margin-left:.1em;vertical-align:super}
+#loading.failed .dial{display:none}
+#loading:not(.failed) p{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#loading.failed p{font-size:20px}
+#targets .project{touch-action:pan-y pinch-zoom}
+#journal button{display:inline-flex;align-items:center;justify-content:center;gap:12px;padding:0 20px;min-height:44px;background:#f6f5ee;color:#111719;border-radius:32px;text-decoration:none;text-shadow:none;font:620 15px Satoshi,sans-serif;letter-spacing:-.02em;transition:background .3s,color .3s,transform .3s}
+#journal button span{font:400 22px/1 Arial;transition:transform .36s cubic-bezier(.22,1,.36,1)}
+#journal button:hover span{transform:rotate(90deg)}
+#journal button:hover{background:#111719;color:#fff}
+
+#phoneCard::backdrop{background:rgb(8 14 24 / var(--veil,0));backdrop-filter:none}
+#route.underlay{position:fixed;inset:0;height:100dvh;pointer-events:none}
+#detail.crossing{position:fixed;inset:0;min-height:0;overflow:hidden;z-index:85;will-change:clip-path}
+#detail.crossing .hero-art,#detail.crossing .hero-art>*{will-change:transform}
+#detail .card-matte{position:absolute;inset:0;z-index:-2;pointer-events:none}
+#detail :is(.lendii,.seafloor-reconstruction) .card-matte{z-index:-1}
+#detail.crossing :is(.lendii,.seafloor-reconstruction) .hero-art:after{opacity:var(--shade)}
+#detail.crossing .lendii .hero-art.ready video,#detail.crossing .lendii .hero-art.ready canvas{filter:brightness(calc(1 - .24 * var(--shade)))}
+#detail .lendii .hero-art.ready canvas{filter:brightness(.76)}
+#detail .lendii .hero-art canvas{object-fit:cover}
+.skip{position:absolute;top:8px;left:8px;background:#fff;color:#112;transform:translateY(-160%);z-index:110;padding:12px 20px}
+.skip:focus-visible{transform:none}
+.simple{min-height:100vh;background:#f6f5ee;color:#111719;padding:6vh 7vw;font:510 clamp(17px,2vw,28px)/1.44 Satoshi,Arial,sans-serif}
+.simple p{max-width:31em}
+.simple h2{margin-top:2em;font:620 1.5em Satoshi,Arial,sans-serif;letter-spacing:-.03em}
+.simple a{text-decoration:underline;text-underline-offset:.2em;line-height:2}
+@media(prefers-reduced-motion:reduce){#loading,#journal button,#journal button span{animation:none;transition:none}}
+
+#compose{display:none;position:fixed;inset:auto;max-width:calc(100vw - 20px);margin:0;color:#10181a;background:#fffdf6;padding:4px 8px;border:0;border-radius:32px;box-shadow:0 6px 24px #05172340;font:610 14px/1.2 Satoshi,Arial,sans-serif;letter-spacing:-.02em}
+#compose:popover-open{display:flex;align-items:center}
+#compose :is(a,button){font:inherit;letter-spacing:inherit;text-decoration:none;color:inherit;display:grid;place-items:center;min-height:42px;padding:0 13px;border:none;cursor:pointer;background:transparent;border-radius:30px}
+#compose :is(a,button):hover{background:#e5edf0}
+#compose button:last-child{font-size:21px}
+
+/* Keep the index grid registered to its scroll offset behind an open study. */
+body #shelf{position:fixed;inset:0;min-height:0;overflow:hidden;pointer-events:none}
+:is(#detail,#shelf) .tile div:has(canvas){position:relative}
+:is(#detail,#shelf) .tile canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#detail :is(h1,.story)[tabindex="-1"]:focus{box-shadow:none;outline:none}
+#detail.crossing .cortex .hero-art:before{translate:0 var(--shadow-lift,0px)}

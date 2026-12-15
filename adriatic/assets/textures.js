@@ -1,0 +1,1 @@
+window.maps={"cliff":"assets/cliff.webp","crown":"assets/crown.webp","alloy":"assets/alloy.webp","linen":"assets/linen.webp","page0":"assets/page0.webp","page1":"assets/page1.webp","page2":"assets/page2.webp","window":"assets/window.webp","lendLogo":"assets/lendLogo.svg"};

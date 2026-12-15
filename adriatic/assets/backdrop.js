@@ -1,0 +1,1 @@
+window.coast="assets/coast.webp";
