@@ -23,7 +23,7 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 #mast nav a[aria-current]:not(:last-child):after{position:absolute;content:'';bottom:4px;width:4px;height:4px;border-radius:50%;background:currentColor}
 #mast nav a:last-child{padding:0 .98em;font-weight:650;text-shadow:none;color:white;background:var(--ink);border-radius:30px}
 #mast:is([data-section=desk],[data-section=contact]) nav a:last-child{background:var(--paper);color:var(--ink)}
-#desk{height:100svh;min-height:max(490px,140vw);position:sticky;top:0;background:#437896;color:white;overflow:hidden}
+#desk{min-height:max(490px,140vw);position:sticky;top:0;background:#437896;color:white;overflow:hidden}
 .desk-mail{display:none}
 .scene{position:absolute;inset:0;isolation:isolate;--scene-width:max(100vw,42svh);--table-size:calc(var(--scene-width)*.72321)}
 .water{position:absolute;inset:0 0 calc(var(--table-size)*.48);overflow:hidden;background:#5182a6;transform-origin:50% 70%}
@@ -38,9 +38,9 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 #scroll{position:absolute;bottom:max(9px,calc(var(--safe) - 6px));left:50%;transform:translateX(-50%);z-index:4;font-size:14px;font-weight:650;letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:68px;min-height:48px;gap:3px;text-shadow:0 1px 4px #140b00}
 #scroll svg{animation:drift 2.8s infinite}
 @keyframes drift{50%{translate:0 3px}}
-.intro{pointer-events:none;position:absolute;inset:var(--head) 0 calc(var(--table-size)*1.32);display:grid;align-content:center;justify-items:center;text-shadow:0 2px 20px #111c2c38}
-.intro h1{font-size:min(16.7vw,10svh);line-height:1.03;font-weight:680;letter-spacing:-.075em}
-.intro p{text-shadow:0 1px 5px #08224088;font-size:clamp(16px,4.55vw,24px);font-weight:550;letter-spacing:-.034em;padding-top:8px}
+.scene .intro{pointer-events:none;position:absolute;inset:var(--head) 0 calc(var(--table-size)*1.32);display:grid;align-content:center;justify-items:center;text-shadow:0 2px 20px #111c2c38}
+.scene .intro h1{font-size:min(16.7vw,10svh);line-height:1.03;font-weight:680;letter-spacing:-.075em}
+.scene .intro p{text-shadow:0 1px 5px #08224088;font-size:clamp(16px,4.55vw,24px);font-weight:550;letter-spacing:-.034em;padding-top:8px}
 #route .prop,.cone{position:absolute;min-height:44px;min-width:44px;display:grid;align-items:center;z-index:3;user-select:none;-webkit-user-select:none}
 #route .prop{touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;transform-origin:50% 80%;filter:drop-shadow(0 5px 3px #24130899);transition:transform .32s,filter .32s}
 .prop img{width:100%;pointer-events:none;animation:hint 14s 4s infinite}
@@ -116,7 +116,7 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 @media (min-aspect-ratio:5/7) and (orientation:portrait){
  #desk{min-height:100svh}
  .scene{--scene-width:100vw}
- .intro{inset:calc(var(--head) + 2svh) 0 auto}
+ .scene .intro{inset:calc(var(--head) + 2svh) 0 auto}
  .water{bottom:calc(var(--table-size)*.48)}
  .story h2{font-size:clamp(34px,8.35vw,56px)}
  .art{height:min(68vw,49svh)}
@@ -127,9 +127,9 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
  #desk{min-height:max(100svh,320px)}
  #desk .desk-mail{display:flex;align-items:center;min-height:44px;position:absolute;bottom:max(4px,calc(var(--safe) - 13px));right:var(--edge);text-shadow:0 1px 5px #171109;z-index:3;font-size:14px}
  .scene{--scene-width:max(44.45vw,110svh)}
- .intro{display:block;position:absolute;inset:auto auto max(18px,env(safe-area-inset-bottom)) var(--edge);text-shadow:0 1px 5px #171109;z-index:3}
- .intro h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
- .intro p{font-size:14px}
+ .scene .intro{display:block;position:absolute;inset:auto auto max(18px,env(safe-area-inset-bottom)) var(--edge);text-shadow:0 1px 5px #171109;z-index:3}
+ .scene .intro h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .scene .intro p{font-size:14px}
  #surface{left:-62.5%;width:225%}
  #table:after{inset:68% -63% 0}
  .water{bottom:calc(var(--table-size)*.42)}
@@ -179,9 +179,9 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 #work .strip{overflow-y:clip}
 #route #mast:has(nav a:focus-visible){background:var(--ink);color:white}
 @media (min-aspect-ratio:9/10) and (orientation:portrait){
- .intro{inset:calc(var(--head) + 2px) 0 auto}
- .intro h1{font-size:8svh}
- .intro p{padding-top:2px}
+ .scene .intro{inset:calc(var(--head) + 2px) 0 auto}
+ .scene .intro h1{font-size:8svh}
+ .scene .intro p{padding-top:2px}
 }
 
 #route{overflow-anchor:none}
@@ -191,3 +191,71 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 #route .skip-phone:focus{top:calc(10px + env(safe-area-inset-top))}
 #route .strip{touch-action:pan-x pan-y pinch-zoom}
 @media (max-width:349px){#compose :is(a,button){padding-inline:7px}}
+
+/* Safari paints page content under the floating toolbar. Give that area a
+   continuation of the desk without moving the laptop or its touch targets. */
+#desk{height:100svh;--under:0px;box-sizing:content-box;padding-bottom:var(--under)}
+.scene{bottom:var(--under)}
+@supports (-webkit-touch-callout:none){
+ @media (orientation:portrait) and (display-mode:browser){
+  :is(html,body):has(#mast[data-section=desk]){background-color:#213d54}
+  #desk{--under:calc(68px + max(0px,100lvh - 100svh));background:#51372c}
+  #table:before{content:'';position:absolute;inset:calc(100% - 1px) 0 calc(-1px - var(--under));pointer-events:none;
+   background:linear-gradient(to top,#2d190db3,#352219 53%),url(desk.webp) center bottom/100% auto no-repeat;transform:scaleY(-1)}
+ }
+}
+/* Keep the zoom, sky and fades on the same timeline as the incoming sheet.
+   Quarter points preserve the accelerating dolly of the JS fallback. */
+@keyframes approach{
+ from{transform:translate3d(0,0,0) scale(1)}
+ 25%{transform:translate3d(0,calc(var(--travel)*-.205),0) scale(1.378125)}
+ 50%{transform:translate3d(0,calc(var(--travel)*-.41),0) scale(1.8375)}
+ 75%{transform:translate3d(0,calc(var(--travel)*-.615),0) scale(2.378125)}
+ to{transform:translate3d(0,calc(var(--travel)*-.82),0) scale(3)}
+}
+@keyframes bay-zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
+@keyframes depart{from{opacity:1}to{opacity:0}}
+@keyframes word-reveal{from{opacity:.54}to{opacity:1}}
+@keyframes reading{from{transform:scaleY(0)}to{transform:scaleY(1)}}
+@supports (animation-timeline:scroll(root block)) and (animation-range:0px 100svh){
+ @media (prefers-reduced-motion:no-preference){
+  #table,.water,.scene .intro,#scroll,.needles,.ruler i,.story .word{
+   animation:approach auto linear both;animation-timeline:scroll(root block);
+   animation-range:0px var(--travel,100svh)
+  }
+  .water{animation-name:bay-zoom}
+  .scene .intro,#scroll{animation-name:depart;animation-range-end:calc(var(--travel)*.2)}
+  .needles{animation-name:depart;animation-range-end:calc(var(--travel)/3)}
+  .ruler i,.story .word{animation-name:reading;animation-range:var(--read-start) var(--read-end)}
+  .story .word{animation-name:word-reveal}
+ }
+}
+#route .slide:active{opacity:1}
+/* Only a viewport-sized layer moves. The underlying strip keeps its native
+   scroll offset and the reader scrolls independently once the zoom settles. */
+#detail.reader{position:fixed;inset:0;min-height:0;z-index:85;overflow-y:auto;overscroll-behavior:contain}
+#detail.reader article .hero{min-height:100dvh}
+#detail.reader.moving{overflow:hidden;will-change:clip-path}
+#detail.reader.moving .hero~*{display:none}
+#detail.reader.moving .bar{transition:none}
+#detail.reader .bar.light{background:linear-gradient(#07152785,#07152740 62%,transparent)}
+#detail.reader .hero-art video{pointer-events:none}
+#detail.reader .hero-art img.poster{filter:none}
+#detail.reader .lendii .hero-art{background:#101823;inset:0 auto 0 50%;width:max(100%,177.7778dvh);translate:-50% 0}
+#detail.reader .lendii .hero{overflow:clip}
+#detail.reader .lendii .hero-art video{object-fit:cover}
+#detail.reader .lendii .hero-art:after{background:linear-gradient(#07152799,transparent 26%,transparent 55%,#051020ce),#0000003d}
+#detail.reader .lendii .hero-art.ready video{filter:none}
+
+
+/* On iOS the sticky scene left the page background visible under the toolbar.
+   A scroll-linked translation pins the same scene there until About covers it. */
+@supports (-webkit-touch-callout:none){
+ @media (orientation:portrait) and (display-mode:browser){
+  @supports (animation-timeline:scroll(root block)) and (animation-range:0px 100svh){
+   #desk{position:relative;animation:hold-scene auto linear both;animation-timeline:scroll(root block);animation-range:0px var(--travel,100svh)}
+   @keyframes hold-scene{from{transform:translateY(0)}to{transform:translateY(100%)}}
+  }
+  @media (prefers-reduced-motion:reduce){#desk{position:relative}}
+ }
+}
