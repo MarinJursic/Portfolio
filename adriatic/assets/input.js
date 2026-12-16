@@ -19,46 +19,18 @@ function sizeStage(){
 function save(){try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(objects).map(([k,o])=>[k,[o.x,o.y]]))))}catch{}}
 try{for(let [k,[x,y]]of Object.entries(JSON.parse(localStorage.getItem(key)||'{}')))if(objects[k]&&Number.isFinite(x+y))position(objects[k],x,y,true)}catch{}
 // A guided click is interruptible. Wheel and touch always belong to the native page.
-let flight=null,swiping=false,settleTimer,rest=null
-// Leave native wheel/touch scrolling intact. Each card has a stationary
-// interval, including a little space on either side of the gallery.
-const hold=.25
+// A short interval entering and leaving Cortex absorbs a gentle upward
+// scroll. Scroll distance maps continuously to position across all seven works.
+let flight=null,swiping=false
 function workStop(p){
- if(rest){
-   // Stay on the near card for tiny changes after a pause.
-   if(abs(p-rest.position)<.001 || (abs(p-rest.target)<.5*STEP && abs(p-rest.target)<abs(rest.position-rest.target)))return rest.target
-   rest=null
- }
- const u=(p-WORK)/STEP
- if(u<0)return Math.min(p+.14*ease(WORK-.62,WORK-.14,p),WORK)
- if(p>LAST)return Math.max(p-.10*(1-ease(LAST+.1,LAST+.58,p)),LAST)
- const i=Math.floor(u),v=cl((u-i-hold)/(1-2*hold))
- return WORK+STEP*(i+.64*v+.36*S(v))
+ if(p<WORK)return Math.min(p+.14*ease(WORK-.62,WORK-.14,p),WORK)
+ return p
 }
-// Snap only an unfinished horizontal change. Never intercept section exits,
-// taps, active swipes or history navigation.
-function settleWork(){
- clearTimeout(settleTimer)
- if(!live||isStatic||flight||expanded||swiping||!detail.hidden)return
- const p=scrollY/span()
- if(p<=WORK||p>=LAST)return
- const u=(p-WORK)/STEP,i=Math.round(u)
- if(abs(i-u)<=hold)return
- settleTimer=setTimeout(()=>{
-   if(!live||flight||swiping||expanded||!detail.hidden||isStatic||document.hidden||abs(p-scrollY/span())>.002)return
-   // Settle the visual position only. Keep the native offset so a slow
-   // sequence of short wheel steps can always reach the next project.
-   rest={position:p,target:WORK+STEP*i}
-   update()
- },165)
-}
-addEventListener('scroll',settleWork,{passive:true})
-addEventListener('pointerdown',()=>clearTimeout(settleTimer),{capture:true,passive:true})
+const lag=.063
 function cancelFlight(){flight=null}
 for(let event of ['wheel','touchstart','pointerdown'])addEventListener(event,cancelFlight,{capture:true,passive:true})
 addEventListener('keydown',e=>{if(['Home','End','PageUp','PageDown',' ','ArrowDown','ArrowUp','Tab'].includes(e.key))cancelFlight()})
 function go(q){
- rest=null;clearTimeout(settleTimer)
  let dist=abs(q-progress)
  if(isStatic||dist<.012){cancelFlight();scrollTo({top:span()*q,behavior:'instant'})}
  else {
@@ -123,8 +95,8 @@ function loop(ms){
   if(u===1)flight=null
  }
  else if(!isStatic&&!swiping)goal=workStop(goal)
- if(isStatic)goal=goal<.45?0:goal<2.55?ABOUT:goal>LAST+.6?END:WORK+STEP*bounds(Math.round((goal-WORK)/STEP),0,FEATURED-1)
- progress+=abs(progress-goal)<.0008?goal-progress:(goal-progress)*(isStatic?1:1-Math.exp(-dt/(rest?.060:goal>=WORK&&goal<=LAST?.036:.062)))
+ if(isStatic)goal=goal<.45?0:goal<2.55?ABOUT:goal>LAST+.6?END:bounds(goal,WORK,LAST)
+ progress+=abs(progress-goal)<.0008?goal-progress:(goal-progress)*(isStatic?1:1-Math.exp(-dt/(swiping?.004:goal>=WORK&&goal<=LAST?lag:.062)))
  let k=grab?.k||over||focusItem
  for(let o of Object.values(objects))o.glow=k===o.k&&progress<.05?1:o.glow*(1-d())
  wakePhone(dt);if(isStatic)reading=bookGoal
@@ -560,7 +532,7 @@ function openPage(id){
  history.pushState({project:id,viaIndex,fromCase:!detail.hidden,from:originP,card:lastCard},'',routeFor(id))
  showCase(id)
 }
-function startTransition(){cancelFlight();rest=null;clearTimeout(settleTimer);hover=over=focusItem=''}
+function startTransition(){cancelFlight();hover=over=focusItem=''}
 function restoreDesk(pos,card){
  unmount();unmount=()=>{};clearURLs();shared=null;shelf.replaceChildren();detail.hidden=true;route.hidden=false
  detail.replaceChildren()
@@ -623,7 +595,8 @@ function wakePhone(dt){
 phoneCard.addEventListener('cancel',e=>{e.preventDefault();dismiss(phoneCard)})
 
 const projectStep=dir=>{
- let n=Math.round((progress-WORK)/STEP)
+ const q=(progress-WORK)/STEP
+ let n=dir>0?Math.floor(q+.012):Math.ceil(q-.012)
  go(WORK+STEP*bounds(n+dir,0,FEATURED-1))
 }
 function swipe(el){
@@ -634,26 +607,19 @@ function swipe(el){
   start={x:e.clientX,y:e.clientY,origin:workNow,step}
   consumed=false;el.setPointerCapture(e.pointerId)
  }
- el.onpointercancel=()=>{start=null;swiping=false;settleWork();update()}
+ el.onpointercancel=()=>{start=null;swiping=false;update()}
  el.onpointermove=e=>{
    if(!start||!e.isPrimary)return
    const x=e.clientX-start.x,y=e.clientY-start.y
    if(!consumed&&Math.abs(x)<=Math.max(7,Math.abs(y)*1.12))return
-   consumed=true;swiping=true;rest=null
-   if(isStatic)return
+   consumed=true;swiping=true
    const i=bounds(start.origin-x/start.step,0,FEATURED-1)
    scrollTo({top:(WORK+STEP*i)*span(),behavior:'instant'})
  }
  el.onpointerup=e=>{
    if(!start)return
-   const x=e.clientX-start.x
    swiping=false
-   if(consumed){
-     let i=Math.round(start.origin-x/start.step)
-     if(Math.abs(x)>32&&i===Math.round(start.origin))i-=Math.sign(x)
-     go(WORK+STEP*bounds(i,0,FEATURED-1))
-     if(flight)flight.duration=Math.min(flight.duration,340)
-   }
+   update()
    start=null
  }
  el.addEventListener('click',e=>{if(consumed&&e.detail){consumed=false;e.preventDefault();e.stopImmediatePropagation()}},true)
@@ -662,7 +628,9 @@ const inGallery=()=>progress>WORK-.135&&progress<LAST+.14&&!document.querySelect
 stage.addEventListener('wheel',e=>{
  if(!inGallery()||e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX)||e.deltaX===0)return
  e.preventDefault()
- const delta=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?W:1)
+ const card=W*(W/H<1.1?.838:.706)
+ const travel=card+Math.min(W*.024,40)-(W-card-2*W*(W/H<1.1?.059:.069))/(FEATURED-1)
+ const delta=e.deltaX*(e.deltaMode===1?16:e.deltaMode===2?travel:1)*STEP*span()/travel
  scrollTo({top:bounds(scrollY+delta,WORK*span(),LAST*span()),behavior:'instant'})
 },{passive:false})
 
@@ -715,12 +683,15 @@ for(const ev of ['blur','scroll','resize'])addEventListener(ev,()=>{
  if((mailHelp.showPopover&&mailHelp.matches(':popover-open')))mailHelp.hidePopover()
 },{passive:true})
 for(let [k,name]of Object.entries(labels)){
- let href=projectIDs.includes(k)||k==='archive'?routeFor(k):({deskMail:'mailto:marin.jursic@gmail.com',mail:'mailto:marin.jursic@gmail.com',contactMail:'mailto:marin.jursic@gmail.com',git:'https://github.com/MarinJursic',linked:'https://www.linkedin.com/in/marin-jursic/',cardLink:$('#vcard').href,resume:'https://marinjursic.com/Resume.pdf'})[k]
+ let href=projectIDs.includes(k)||k==='archive'?routeFor(k):({deskMail:'mailto:marin.jursic@gmail.com',mail:'mailto:marin.jursic@gmail.com',contactMail:'mailto:marin.jursic@gmail.com',git:'https://github.com/MarinJursic',linked:'https://www.linkedin.com/in/marin-jursic/',cardLink:$('#vcard').href,resume:new URL('Resume.pdf?v=lemon',rootURL).href})[k]
  let el=document.createElement(href?'a':'button');el.id=k;el.ariaLabel=name;el.hidden=true
- if(href){el.href=href;if(k==='cardLink')el.download='Marin-Jursic.vcf';else if(!projectIDs.includes(k)&&k!=='archive'&&href.startsWith('https:')){el.target='_blank';el.rel='noopener'}}
+ if(href){el.href=href;if(k==='cardLink')el.download='Marin-Jursic.vcf';else if(!projectIDs.includes(k)&&k!=='archive'&&(k==='resume'||href.startsWith('https:'))){el.target='_blank';el.rel='noopener'}}
  else el.onclick=e=>{if((!objects[k]&&!plant(k))||k==="laptop"||e.detail===0)action(k)}
  if(href?.startsWith('mailto:'))el.addEventListener('click',compose)
- if(projectIDs.includes(k)){el.className='project';el.draggable=false;swipe(el)}
+ if(projectIDs.includes(k)){el.className='project';el.draggable=false;
+    const desc=projects.find(it=>it.id===k)
+    if(desc?.short)el.setAttribute('aria-description',desc.kind+'. '+desc.short)
+    swipe(el)}
  if(projectIDs.includes(k)||k==='archive')el.onclick=e=>{if(plain(e)){e.preventDefault();openPage(k)}}
  if((objects[k]&&k!=="laptop")||plant(k)){el.className='object';el.setAttribute('aria-describedby','guide');drag(k,el)}
  if(k==='cup')el.addEventListener('pointermove',e=>{

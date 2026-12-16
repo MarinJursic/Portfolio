@@ -1,9 +1,9 @@
-*{box-sizing:border-box}body{margin:0;color:#fffcf6;background:#0e1114;font:540 16px DM,Arial,sans-serif;letter-spacing:-.03em}
+*{box-sizing:border-box}body{margin:0;color:#fffcf6;background:#0e1114;font:540 16px Satoshi,Arial,sans-serif;letter-spacing:-.03em}
 html{scrollbar-width:none}::-webkit-scrollbar{display:none}html:has(dialog[open]){overflow:hidden}
 #route{height:902vh;height:902svh}
 #stage{position:fixed;inset:0 auto auto 0;width:100%;height:100vh;height:100dvh;overflow:hidden;isolation:isolate}
 #loading{position:absolute;inset:30% auto auto 7%;font-size:clamp(20px,3vw,54px);max-width:85%}
-h2{font:670 1.65em/.98 Man,sans-serif;margin:0 0 .45em;letter-spacing:-.077em}
+h2{font:670 1.65em/.98 Satoshi,sans-serif;margin:0 0 .45em;letter-spacing:-.077em}
 #loading p,#loading a{font-size:.72em}
 .sr,#journal #copy{position:absolute;overflow:hidden;width:1px;height:1px;clip-path:inset(50%);white-space:nowrap}
 a,button,select{font:inherit;color:inherit;background:none;border:0;border-radius:0;text-decoration:none;letter-spacing:inherit;padding:0;cursor:pointer}
@@ -30,7 +30,7 @@ dialog::backdrop{background:#080e18a6;backdrop-filter:blur(8px)}
 #copy h2{display:none}#copy p{font-size:clamp(14px,3.8vw,22px);max-width:30em;margin:0 auto 2em;text-align:left}
 }
 @media(max-height:490px){#journal #copy{display:none}#journal{padding:8px;bottom:1%}}
-#journal{bottom:2.8%;font:560 clamp(15px,1.14vw,21px) DM,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 8px #000b}
+#journal{bottom:2.8%;font:560 clamp(15px,1.14vw,21px) Satoshi,sans-serif;letter-spacing:-.02em;text-shadow:0 2px 8px #000b}
 #journal button{float:none;font-size:inherit;text-shadow:inherit}
 #journal div:last-child{align-items:center}
 @media(max-height:500px){#journal{bottom:1%;padding:5px}}
@@ -43,8 +43,8 @@ html:has(#journal[open]) #targets{pointer-events:none}
 #loading{position:absolute;inset:0;max-width:none;z-index:65;background:#f6f5ee;color:#141818;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:21px;font-family:Mona,Arial,sans-serif;pointer-events:auto}
 #loading[hidden]{display:none}
 #loading.exit{transform:translateY(-101%);pointer-events:none}
-#loading p{margin:0;font:500 13px Mona,Arial;letter-spacing:-.015em}
-#loading a{font:500 15px Mona,Arial}
+#loading p{margin:0;font:500 13px Satoshi,Arial;letter-spacing:-.015em}
+#loading a{font:500 15px Satoshi,Arial}
 #loading:not(.failed) a{display:none}
 #phoneCard{--phoneWidth:min(365px,90vw,46dvh);width:max(267px,var(--phoneWidth));max-width:94vw;height:min(91dvh,calc(var(--phoneWidth)*2.035));min-height:min(480px,91dvh);max-height:91dvh;color:#fff;border:6px solid #0b0c0f;outline:1.5px solid #afada4;box-shadow:0 12px 58px #07111a77,inset 0 0 1px #ffffff90;border-radius:clamp(34px,6dvh,52px);padding:0;background:#184a67;font-family:Mona,Arial,sans-serif}
 #phoneCard .wall{position:relative;display:flex;flex-direction:column;min-height:100%;isolation:isolate;text-align:center;padding:11px 11px 12px}
@@ -57,8 +57,8 @@ html:has(#journal[open]) #targets{pointer-events:none}
 #phoneCard #today{margin-top:clamp(21px,4.3dvh,39px);font-size:clamp(14px,2dvh,17px);font-weight:530;letter-spacing:-.025em}
 #phoneCard #clock{font-weight:510;font-size:clamp(63px,11dvh,92px);letter-spacing:-.036em;line-height:1.04;font-variant-numeric:tabular-nums}
 #phoneCard .owner{margin-top:auto;padding-top:clamp(43px,10dvh,112px)}
-#phoneCard h2{font:560 clamp(26px,4.17dvh,34px)/1.07 Mona,Arial;letter-spacing:-.043em;margin:0 0 7px}
-#phoneCard .number{font:470 14px Mona,Arial;letter-spacing:.01em;color:#e9f1f8}
+#phoneCard h2{font:560 clamp(26px,4.17dvh,34px)/1.07 Satoshi,Arial;letter-spacing:-.043em;margin:0 0 7px}
+#phoneCard .number{font:470 14px Satoshi,Arial;letter-spacing:.01em;color:#e9f1f8}
 #phoneCard .apps{display:grid;grid-template-columns:repeat(4,1fr);margin:clamp(16px,3.7dvh,36px) 2px 0}
 #phoneCard .apps a{display:flex;align-items:center;flex-direction:column;gap:7px;letter-spacing:-.01em;font-size:12px;line-height:1.32}
 #phoneCard .apps span{width:clamp(45px,6.65dvh,56px);aspect-ratio:1;display:grid;place-items:center;border-radius:24%;background:var(--tile);box-shadow:inset 0 1px 1.3px #ffffff47,0 4px 11px #00142728;transition:transform .2s ease-out}
@@ -66,7 +66,7 @@ html:has(#journal[open]) #targets{pointer-events:none}
 #phoneCard a:hover{text-decoration:none}
 #phoneCard .apps a:hover span{transform:translateY(-3px)}
 #phoneCard .apps a:active span{transform:scale(.94)}
-#phoneCard #vcard{margin:clamp(17px,4dvh,35px) auto 0;display:flex;align-items:center;gap:9px;padding:13px 22px;font:540 14px Mona,Arial;background:#fbfaf4;color:#121d21;border-radius:32px;letter-spacing:-.012em}
+#phoneCard #vcard{margin:clamp(17px,4dvh,35px) auto 0;display:flex;align-items:center;gap:9px;padding:13px 22px;font:540 14px Satoshi,Arial;background:#fbfaf4;color:#121d21;border-radius:32px;letter-spacing:-.012em}
 #phoneCard #vcard:hover{background:#dce7ee}
 #phoneCard #vcard svg{width:16px}
 #phoneCard .wall:after{content:'';display:block;margin:clamp(15px,3.5dvh,32px) auto 0;width:34%;height:4px;background:#fff;border-radius:12px}

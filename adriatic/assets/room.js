@@ -127,13 +127,97 @@ function hit(k,x,y,w,h,z=1){
  let X=(m.a*x+m.c*y+m.e)/dpr,Y=(m.b*x+m.d*y+m.f)/dpr
  pageHits[k]={x:X,y:Y,w:w*m.a/dpr,h:h*m.d/dpr,z}
 }
-function playLabel(k,s,x,y,size,c,align='left',weight=590,f='DM',touch=true){
+function playLabel(k,s,x,y,size,c,align='left',weight=590,f='Satoshi',touch=true){
  word(s,x,y,size,c,f,weight,-.035,align)
  let l=ctx.measureText(s).width,start=align==='left'?x:align==='right'?x-l:x-l/2
  if(touch&&k){hit(k,start-size*.36,y-size*1.14,l+size*.72,size*1.68,15);if(hover===k)line(start,y+size*.22,start+l,y+size*.22,c,size*.065)}
 }
+// Labels and artwork use the same local origin, including between cards.
+function caption(i,x,y,w,size,room,visibility){
+ const {name,kind,short}=projects[i],compact=w<625
+ const scale=bounds(w/1060,.79,1.35)
+ const title=Math.min(size*.92, w*.086,room*.33)
+ const meta=compact?Math.min(13,room*.17):bounds(15.7*scale,13,20)
+ const body=compact?bounds(title*.64,13,18):bounds(18.5*scale,14,24)
+ const label='#354953',pale='#304851',alpha=ctx.globalAlpha
+ let height=0
+ function write(text,at,base,px,weight,tracking,c,limit,lines=1){
+   ctx.font=weight+' '+px+'px Satoshi, Arial';ctx.letterSpacing=px*tracking+'px'
+   let row=[text],width=s=>ctx.measureText(s).width
+   if(lines>1&&width(text)>limit){
+     let words=text.split(' '),best=Infinity
+     for(let cut=1;cut<words.length;cut++){
+       const pair=[words.slice(0,cut).join(' '),words.slice(cut).join(' ')]
+       const span=Math.max(...pair.map(width))
+       if(span<best){row=pair;best=span}
+     }
+   }
+   px*=Math.min(1,limit/Math.max(...row.map(width)))
+   row.forEach((s,j)=>word(s,x+at,y+base+px*1.21*j,px,c,'Satoshi',weight,tracking))
+   height=Math.max(height,base+(row.length-1)*px*1.21+px*.30)
+ }
+ const field=(s,l,base,max)=>write(s,l,base,meta,550,-.009,label,max)
+ const titleAt=(base,limit)=>{
+   ctx.globalAlpha=alpha
+   write(name,-.025*title,base,title,557,-.032,INK,limit)
+   ctx.globalAlpha=alpha*visibility
+ }
+ ctx.globalAlpha=alpha*visibility
+ if(compact&&room>=105){
+   const b=Math.min(25,room*.162),c2=w*.57
+   field('Project',0,b,c2-6);field('Field',c2,b,w-c2)
+   titleAt(b+title*1.21,c2-10)
+   write(kind,c2,b+title*1.13,body*1.15,555,-.024,INK,w-c2)
+   const f=b+title*1.21+Math.min(room*.18,34)
+   field('Focus',0,f,w)
+   write(short,0,f+body*1.43,body,490,-.017,pale,w,2)
+ }else{
+   const b=Math.min(room*.28,Math.max(meta*1.36,title*.95)),c2=w*.334,c3=w*.586
+   const gap=compact?8:18*scale,base=b+title*1.10
+   field('Project',0,b,c2-gap);field('Field',c2,b,c3-c2-gap);field('Focus',c3,b,w-c3)
+   titleAt(base,c2-gap)
+   write(kind,c2,base-2,body*1.17,540,-.028,INK,c3-c2-gap)
+   write(short,c3,base-2,body,490,-.017,pale,w-c3,room-base>body*1.52?2:1)
+ }
+ return height
+}
+const coatings=['#96bdde','#ddc18d','#c69b81','#93abbb','#70c1bd','#bcaae2','#83cac2']
+function wash(x,y,w,h,tint){
+ inside(()=>{
+   ctx.translate(x,y);ctx.scale(w,h)
+   const g=ctx.createRadialGradient(0,0,.01,0,0,1)
+   g.addColorStop(0,tint);g.addColorStop(1,tint.slice(0,7)+'00')
+   box(-1,-1,2,2,g)
+ })
+}
+function workBackdrop(p){
+ const q=bounds((p-WORK)/STEP,0,FEATURED-1),index=Math.floor(q),blend=S(q-index)
+ const a=coatings[index],z=coatings[Math.min(index+1,FEATURED-1)]
+ const tint='#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(z.slice(i,i+2),16),blend)).toString(16).padStart(2,'0')).join('')
+ box(0,0,W,H,'#eff2ee')
+ wash(W*(.75+.17*cos(q*1.5)),H*.46,W*.92,H*1.1,tint+'92')
+ wash(W*.1,H*.98,W*.62,H*.66,tint+'54')
+ for(let i=index;i<=index+1&&i<FEATURED;i++)inside(()=>{
+    ctx.globalAlpha=.084*(i===index?1-blend:blend)
+    if(ctx.globalAlpha<.002)return
+    const name=projects[i].name,mobile=W/H<1.10
+    const size=Math.min(H*.34,W*(mobile?1.14:.87)/(name.length*.51))
+    word(name,W*((mobile?.56:.69)+(i-q)*.256),H*(mobile?.235:.287),size,INK,'Satoshi',660,-.065,'center')
+ })
+}
+
+function setName(s,x,y,limit,cap,c,align='center'){
+ const f='Satoshi',k=582,d=-.049
+ inside(()=>{
+   ctx.font=k+' 200px '+f+', Arial';ctx.letterSpacing=d*200+'px'
+   const mt=ctx.measureText(s),ht=ctx.measureText('H').actualBoundingBoxAscent||142
+   const size=200*Math.min(limit/(mt.actualBoundingBoxLeft+mt.actualBoundingBoxRight),cap/ht)
+   word(s,x,y,size,c,f,k,d,align)
+ })
+}
+
 const SHEET='#f6f5ee',INK='#111719',BLUE='#1353bf'
-const ABOUT=1.98,WORK=3.12,STEP=.80,LAST=WORK+STEP*(FEATURED-1),END=LAST+1.30
+const ABOUT=1.98,WORK=3.12,STEP=.8,LAST=WORK+STEP*(FEATURED-1),END=LAST+1.30
 let phoneGoal=0,phoneLift=0,phoneRect,motionClock=0
 function bounce(){
  if(isStatic)return 0
@@ -145,19 +229,20 @@ const sheet=p=>.34*cl(p/.845)+.66*ease(0,.845,p)
 const sizeNav=(w,h)=>Math.min(bounds(w*.0106,13,17),Math.min(w*.039,h*.047))
 let routeP=0,workNow=0
 function nav(w,h,sz,c,id,m,pad){
+ const ff='Satoshi',brandWt=646,navWt=534,brandSp=-.025,navSp=-.009
  const bright=c.startsWith('#fff'),outer=id==='out',centre=h*.5
  const s=Math.min(outer?bounds(w*.01045,13,17):Math.min(sz,bounds(w*.0106,13,17)),w*.0374)
  const wordsize=s*(w<444?1.12:1.26)
  const actionH=Math.min(h*.78,Math.max(s*2.52,outer?36:0)),cw=s*(w<444?6.59:7.35)
  let end=w-pad,key=id+'contact'
  const tap=(k,x,l)=>{if(m){let h=Math.max(outer||w>=W*.94?43:0,actionH);hit(id+k,x-s*.43,centre-h*.5,l+s*.86,h,15)}}
- word('Marin Juršić',pad,centre+wordsize*.344,wordsize,c,'Satoshi',724,-.038)
+ word('Marin Juršić',pad,centre+wordsize*.344,wordsize,c,ff,brandWt,brandSp)
  tap('home',pad,ctx.measureText('Marin Juršić').width)
  inside(()=>{
   ctx.shadowColor='transparent'
   const hoverOn=hover===key,contrast=bright?INK:SHEET
   box(end-cw,centre-actionH/2,cw,actionH,hoverOn?(bright?'#dfebee':'#164a8d'):c,actionH*.54)
-  word('Contact',end-cw+(w<444?.91:1.2)*s,centre+s*.345,s,contrast,'Satoshi',650,-.012)
+  word('Contact',end-cw+(w<444?.91:1.2)*s,centre+s*.345,s,contrast,ff,navWt+57,navSp)
   let dx=end-s*(w<444?1.24:1.54),dy=centre+(hoverOn?.115*s:0),l=.283*s
   arrow(dx,dy,l*1.36,contrast,Math.PI/2)
  })
@@ -165,8 +250,8 @@ function nav(w,h,sz,c,id,m,pad){
  const gap=s*(w<444?1.22:2.16)
  end-=cw+gap
  for(let [k,label] of [['about','About'],['work','Work']]){
-   const active=!bright&&!outer&&(k==='about'?routeP<2.58:routeP>=2.58)
-   word(label,end,centre+s*.345,s,c,'Satoshi',bright?635:586,-.012,'right')
+   const active=(!bright)&&!outer&&(k==='about'?routeP<2.58:routeP>=2.58)
+   word(label,end,centre+s*.345,s,c,ff,navWt+(bright?42:0),navSp,'right')
    const len=ctx.measureText(label).width
    if(hover===id+k||active)ellipse(end-len*.5,centre+s*.928,.112*s,.112*s,c)
    tap(k,end-len,len);end-=len+gap
@@ -344,6 +429,7 @@ function art(i,x,y,w,h,slide,t,mobile){
 const MIST='#e5edf0'
 let workRects={},near=-1,fastSkip=false
 function works(t,p,canClick){
+ const ff='Satoshi',navWt=534,headingWt=558,headingSp=-.038
  const mob=W/H<1.10,count=FEATURED,u=bounds((p-WORK)/STEP,0,count-1)
  // Keep finger travel proportional across every card.
  const slide=u
@@ -351,17 +437,20 @@ function works(t,p,canClick){
  const active=Math.round(slide)
  if((near!==active||works.mob!==mob)&&!fastSkip){
    near=active;works.mob=mob
-   for(let j of [0,1,-1,2,-2])if(active+j<FEATURED)requestCover(active+j)
+   for(let j of [0,1,-1,2,-2])if(active+j>=0&&active+j<FEATURED){requestCover(active+j)}
  }
  const pad=W*(mob?.059:.069),gap=Math.min(W*.024,40)
  const cw=W*(mob?.838:.706)
- const top=H*(mob?.218:.25),ch=Math.min(cw*(mob?1.13:.5625),H*(mob?.52:.55))
+ const top=H*(mob?.218:.25)
+ const rule=Math.min(H*.937,top+cw*(mob?1.13:.5625)+(mob?186:158))
+ const maxH=rule-top-(cw<625&&H>495?137:Math.min(110,H*.145))
+ const ch=Math.min(cw*(mob?1.13:.5625),H*(mob?.52:.55),maxH)
  const hs=Math.min(W*(mob?.070:.039),H*.071)
  const leftY=top-H*(mob?.069:.072),right=W-pad
  const sz=sizeNav(W,H)
- word('Selected work',pad,leftY+.324*hs,hs,INK,'Satoshi',625,-.047)
+ word('Selected work',pad,leftY+.324*hs,hs,INK,ff,headingWt,headingSp)
  const rowY=leftY,allX=right,align='right'
- word('All projects',allX,rowY+.34*sz,sz,INK,'Satoshi',605,-.016,align)
+ word('All projects',allX,rowY+.34*sz,sz,INK,ff,navWt+14,-.012,align)
  const tw=ctx.measureText('All projects').width,bx=allX-tw
  const gx=bx-1.26*sz,gy=rowY-.38*sz
  for(let a=0;a<4;a++)box(gx+(a%2)*sz*.485,gy+Math.floor(a/2)*sz*.485,.35*sz,.35*sz,INK,.04*sz)
@@ -374,19 +463,23 @@ function works(t,p,canClick){
    const pr=projects[i],x=origin+(cw+gap)*(i-slide),k=pr.id
    if(x>W||x+cw<0)continue
    art(i,x,top,cw,ch,slide-i,t,mob)
-   const nameY=top+ch+size*1.38
-   const fontSize=Math.min(size,cw/(pr.name.length*.527))
+   let extent
    inside(()=>{
      const visible=Math.min(x+cw,W-x)/cw
-     ctx.globalAlpha=ease(.17,.48,visible)
-     word(pr.name,x-fontSize*.035,nameY,fontSize,INK,'Satoshi',545,-.041)
+     ctx.globalAlpha=.4+.6*ease(.18,.63,visible)
+     extent=caption(i,x,top+ch,cw,size,rule-top-ch-7,ease(.38,.80,visible))
    })
    if(canClick){
     let a=Math.max(0,x),b=Math.min(x+cw,W)
     workRects[k]={x,y:ctx.getTransform().f/dpr+top,w:cw,h:ch}
-    if(b-a>28)hit(k,a,top,b-a,nameY-top+14,13)
+    if(b-a>28)hit(k,a,top,b-a,ch+extent+8,13)
    }
  }
+ // The same stroke and moving dot as the reading indicator in About.
+ const dot=mix(pad,right,slide/(count-1))
+ line(pad,rule,right,rule,'#1b313c30',2.45)
+ if(dot>pad)line(pad,rule,dot,rule,INK,2.6)
+ ellipse(dot,rule,3.2,3.2,INK)
 }
 const paths={}
 function contactLink(k,label,x,y,s,c,align='left',use=true){
@@ -456,15 +549,17 @@ function pages(t,p){
  })
  if(move>0&&last<1)inside(()=>{
    ctx.translate(0,H*(1-move)-last*H*.37)
-   box(0,0,W,H,MIST)
+   workBackdrop(p)
    works(t,p,move>.965&&last<.08)
  })
  if(last>0)inside(()=>{ctx.translate(0,H*(1-last));farewell(t,p,1-last)})
  const horizon=H*(1-last)
  if(horizon>0)inside(()=>{
    crop(0,0,W,horizon)
-   box(0,0,W,ny,SHEET);if(H*(1-move)<ny)box(0,H*(1-move),W,ny,MIST)
-   nav(W,ny,sz,INK,'in',true,pad)
+   if(move<1)box(0,0,W,Math.min(ny,H*(1-move)),SHEET)
+   const cover=H*(1-move)
+   if(cover>0)inside(()=>{crop(0,0,W,cover);nav(W,ny,sz,INK,'in',true,pad)})
+   if(cover<ny)inside(()=>{crop(0,cover,W,ny-cover);nav(W,ny,sz,INK,'in',true,pad)})
  })
  if(horizon<ny)inside(()=>{
    crop(0,horizon,W,ny)
@@ -482,13 +577,12 @@ function display(w,h,t,p,on=true){
  // The name and its baseline belong to the display. Only the paper moves across them.
  if(aboutIn<1)inside(()=>{
    const l=w*.845,left=(w-l)*.5,base=h*.595,cap=Math.min(h*.252,l*.139)
-   type('Marin',left,base,.478*l,c,'Instr',646,-.053,cap)
-   type('Juršić',left+.528*l,base,.472*l,c,'Instr',646,-.053,cap)
+   setName('Marin Juršić',w*.5,base,l,cap*1.04,c)
    if(aboutIn<.12){
      ctx.globalAlpha=1-ease(.016,.052,aboutIn)
      const y=h-.49*ny,fs=Math.min(sz*.915,w*.024,16)
-     word('Software engineer',pad,y,fs,c,'DM',565,-.03)
-     playLabel('mail','marin.jursic@gmail.com',w-pad,y,fs,c,'right',563,'DM',on&&aboutIn<.042)
+     word('Software engineer',pad,y,fs,c,'Satoshi',565,-.03)
+     playLabel('mail','marin.jursic@gmail.com',w-pad,y,fs,c,'right',563,'Satoshi',on&&aboutIn<.042)
    }
  })
  if(aboutIn>0)inside(()=>{
@@ -531,9 +625,11 @@ function titlePage(p,margin,sz,y,fade,a){
   const lead=head*.885,x=edge-.037*head
   const base=h+room*.51+head*.326
   if(two){
-   word('Marin',x,base-lead*.5,head,ink,'Satoshi',568,-.052)
-   word('Juršić',x,base+lead*.5,head,ink,'Satoshi',568,-.052)
-  }else word('Marin Juršić',x,base,head,ink,'Satoshi',570,-.05)
+    setName('Marin',edge,base-lead*.5,W-2*edge,head*.735,ink,'left')
+    setName('Juršić',edge,base+lead*.5,W-2*edge,head*.735,ink,'left')
+
+  }else setName('Marin Juršić',edge,base,W-2*edge,head*.735,ink,'left')
+
  })
  inside(()=>{
   ctx.globalAlpha=1-ease(.015,.245,p)
@@ -650,7 +746,7 @@ function render(t,p){
    ctx.strokeStyle='#fffef9';ctx.lineWidth=1.28;ctx.lineJoin='round'
    ctx.beginPath();ctx.moveTo(-26,5);ctx.lineTo(-22,-5.5);ctx.lineTo(-12.5,-5.5);ctx.lineTo(-16,5);ctx.closePath();ctx.stroke()
    line(-24,1.5,-15,1.5,'#fffef9',1.1)
-   word('Wipe',-6,4.2,13,'#fffef9','DM',570,-.026)
+   word('Wipe',-6,4.2,13,'#fffef9','Satoshi',570,-.026)
  })
  outside(p,t)
 }
@@ -684,7 +780,7 @@ function requestCover(i){
 async function ready(i){
  window.bitmaps={}
  window.compactMaps=W<=680&&!master&&!url.has('still')&&!window.offline&&url.get('quality')!=='4k'
- await Promise.all([picture('plate',window.coast),...['cliff','crown','page0','page1','page2','linen','alloy'].map(k=>picture(k,window.compactMaps?'assets/small/'+k+'.webp':maps[k])),...Array.from(document.fonts).filter(f=>['Satoshi','Mona','DM','Instr'].includes(f.family)).map(f=>f.load())])
+ await Promise.all([picture('plate',window.coast),...['cliff','crown','page0','page1','page2','linen','alloy'].map(k=>picture(k,window.compactMaps?'assets/small/'+k+'.webp':maps[k])),...Array.from(document.fonts).filter(f=>['Satoshi','Mona','DM'].includes(f.family)).map(f=>f.load())])
  desk=await window.createDesk(bitmaps.plate,screenCanvas)
  desk.renderer.setSize(Math.round(W*sceneScale()),Math.round(H*sceneScale()),false)
  motionFilm=$('#film')
