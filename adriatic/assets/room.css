@@ -131,5 +131,5 @@ html:has(#journal[open]) #targets{pointer-events:none}
 body #shelf{position:fixed;inset:0;min-height:0;overflow:hidden;pointer-events:none}
 :is(#detail,#shelf) .tile div:has(canvas){position:relative}
 :is(#detail,#shelf) .tile canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
-#detail :is(h1,.story)[tabindex="-1"]:focus{box-shadow:none;outline:none}
+#detail :is(h1,#overview)[tabindex="-1"]:focus{box-shadow:none;outline:none}
 #detail.crossing .cortex .hero-art:before{translate:0 var(--shadow-lift,0px)}
