@@ -9,10 +9,10 @@ function line(x,y,z,w,c,width=1){ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(z,w)
 function ellipse(x,y,w,h,c){ctx.beginPath();ctx.ellipse(x,y,w,h,0,0,pi*2);ctx.fillStyle=c;ctx.fill()}
 function shadow(c,blur=20,x=0,y=0){ctx.shadowColor=c;ctx.shadowBlur=blur;ctx.shadowOffsetX=x;ctx.shadowOffsetY=y}
 function grad(x,y,u,v,...a){let g=ctx.createLinearGradient(x,y,u,v);a.forEach((v,i)=>g.addColorStop(i/(a.length-1),v));return g}
-function word(s,x,y,px,col,font='DM',weight=550,spacing=-.04,align='left',italic=false){
+function word(s,x,y,px,col,font='Satoshi',weight=550,spacing=-.04,align='left',italic=false){
  ctx.font=(italic?'italic ':'')+weight+' '+px+'px '+font+', Arial, sans-serif';ctx.letterSpacing=px*spacing+'px';ctx.textAlign=align;ctx.textBaseline='alphabetic';ctx.fillStyle=col;ctx.fillText(s,x,y)
 }
-function type(s,x,y,w,c,f='Inter',k=620,d=-.072,h=0,slant=false){
+function type(s,x,y,w,c,f='Satoshi',k=620,d=-.072,h=0,slant=false){
  inside(()=>{ctx.font=(slant?'italic ':'')+k+' 240px '+f+', Arial, sans-serif';ctx.letterSpacing=(d*240)+'px';ctx.textAlign='left';ctx.textBaseline='alphabetic'
  let m=ctx.measureText(s),ww=m.actualBoundingBoxLeft+m.actualBoundingBoxRight,ht=ctx.measureText('H').actualBoundingBoxAscent||170
  let a=w/ww;ctx.translate(x,y);ctx.scale(a,h?h/ht:a);ctx.fillStyle=c;ctx.fillText(s,m.actualBoundingBoxLeft,0)})

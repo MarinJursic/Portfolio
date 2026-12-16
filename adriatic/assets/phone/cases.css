@@ -1,0 +1,12 @@
+#detail{--edge:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right));--bar:calc(65px + env(safe-area-inset-top))}
+#detail .bar{padding-top:env(safe-area-inset-top);font-size:clamp(12px,3.54vw,16px)}
+#detail .bar .get{min-height:44px;width:7em}
+#detail .return{min-height:44px;bottom:max(15px,env(safe-area-inset-bottom))}
+#detail .cortex .hero-art:before{display:none}
+#detail .cortex .hero-art :is(img,video){mask-image:radial-gradient(ellipse 75% 62%,black 42%,transparent 87%);object-fit:contain}
+#detail .filters button{min-height:44px}
+
+#detail .bar .brand{font-weight:760;font-size:1.14em;letter-spacing:-.048em}
+#detail .bar nav{gap:3.3vw}
+#detail .bar nav a{justify-content:center;min-width:44px}
+@media (max-width:349px){#detail .bar nav{gap:1.55vw}}

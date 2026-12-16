@@ -780,7 +780,7 @@ function requestCover(i){
 async function ready(i){
  window.bitmaps={}
  window.compactMaps=W<=680&&!master&&!url.has('still')&&!window.offline&&url.get('quality')!=='4k'
- await Promise.all([picture('plate',window.coast),...['cliff','crown','page0','page1','page2','linen','alloy'].map(k=>picture(k,window.compactMaps?'assets/small/'+k+'.webp':maps[k])),...Array.from(document.fonts).filter(f=>['Satoshi','Mona','DM'].includes(f.family)).map(f=>f.load())])
+ await Promise.all([picture('plate',window.coast),...['cliff','crown','page0','page1','page2','linen','alloy'].map(k=>picture(k,window.compactMaps?'assets/small/'+k+'.webp':maps[k])),document.fonts.load('600 18px Satoshi','Marin Juršić')])
  desk=await window.createDesk(bitmaps.plate,screenCanvas)
  desk.renderer.setSize(Math.round(W*sceneScale()),Math.round(H*sceneScale()),false)
  motionFilm=$('#film')
