@@ -209,7 +209,15 @@ function paint(){
  }
  lastWord=word
 }
+// Retain the section and the fraction read through a change in width.
+// Capture scrollY before the browser clamps it to a shorter document.
+let viewportWidth=innerWidth,viewportHeight=innerHeight,position=scrollY
+function reposition(y){
+ position=y
+ window.scrollTo({top:y,behavior:'instant'})
+}
 function resize(){
+ const oldWork=workY,oldTop=position
  const oldCanopy=canopy,oldContact=contactY
  const i=Math.max(0,selected),oldStep=step,oldHeight=deskHeight,oldAbout=aboutHeight
  step=slides[1].getBoundingClientRect().left-slides[0].getBoundingClientRect().left
@@ -234,6 +242,13 @@ function resize(){
    range(ruler,readStart,readStart+readSpan)
    words.forEach((s,i)=>range(s,readStart+unit*i,readStart+unit*(i+2)))
  }
+ if(oldStep&&innerWidth!==viewportWidth){
+   const before=[oldCanopy,oldHeight,oldWork,oldContact],after=[canopy,deskHeight,workY,contactY]
+   const index=oldTop>=oldWork?2:oldTop>=oldHeight?1:0
+   const fraction=clamp((oldTop-before[index])/(before[index+1]-before[index]))
+   reposition(Math.round(after[index]+fraction*(after[index+1]-after[index])))
+ }
+ viewportWidth=innerWidth;viewportHeight=innerHeight
  if(!oldStep||Math.abs(step-oldStep)>.75)select(i,true)
  paint()
 }
@@ -241,24 +256,27 @@ const resizeObserver=new ResizeObserver(resize)
 // Only these sizes affect the scroll ranges. Contact follows the dynamic
 // viewport as browser controls retract, without moving any boundary.
 for(const el of [mast,scene.parentElement,about,work,strip])resizeObserver.observe(el,{box:'border-box'})
-// WebKit can clamp the scroll position against the *old* page height
-// before extending Contact to fill the taller viewport. Only correct that
-// exact displacement when the last pixel was visible before the resize.
-let atEnd=false,footerHeight=0
-const endPixel=document.createElement('span')
-endPixel.style.cssText='position:absolute;bottom:0;left:0;width:1px;height:1px;pointer-events:none'
-contact.append(endPixel)
-new IntersectionObserver(([entry])=>{atEnd=entry.intersectionRatio===1},{threshold:1}).observe(endPixel)
-new ResizeObserver(()=>{
- const height=contact.offsetHeight,growth=height-footerHeight
- footerHeight=height
- if(!atEnd||home.inert||growth<=0||growth>160)return
- const end=contact.offsetTop+height-innerHeight
- if(Math.abs(end-scrollY-growth)<1)scrollTo({top:end,behavior:'instant'})
-}).observe(contact,{box:'border-box'})
-// Browsers without scroll timelines need a single batched visual update.
-if(!nativeScroll)addEventListener('scroll',()=>{
- if(!home.inert&&!scrollFrame)scrollFrame=requestAnimationFrame(paint)
+// When browser controls retreat, WebKit can clamp scrollY to the old
+// page end before Contact has grown. Restore only that precise clamp,
+// including a partial stop just short of the bottom.
+addEventListener('resize',()=>{
+ if(viewportWidth!==innerWidth)return
+ const growth=innerHeight-viewportHeight
+ viewportHeight=innerHeight
+ if(growth>0&&growth<=160&&position>scrollY&&position<=contactY&&Math.abs(scrollY+growth-contactY)<1){
+   reposition(position)
+ }
+})
+addEventListener('scroll',()=>{
+ // A queued compositor frame may arrive after an in-flight scroll is
+ // stopped. Keep the desk still under a reader or an open dialog.
+ if(viewportWidth!==innerWidth||viewportHeight!==innerHeight)return
+ if(home.inert||journal.open||phoneCard.open){
+   if(Math.abs(scrollY-position)>0.5)reposition(position)
+   return
+ }
+ position=scrollY
+ if(!nativeScroll&&!scrollFrame)scrollFrame=requestAnimationFrame(paint)
 },{passive:true})
 function go(id,instant=false){
  const target=document.getElementById(id)
@@ -343,6 +361,7 @@ for(const dialog of [journal,phoneCard]){
 function show(dialog,el){
  if(raised?.dialog.inert)settleProp()
  if(raised||dialog.open)return
+ reposition(scrollY)
  const phone=dialog===phoneCard
  const r=$('img',el).getBoundingClientRect()
  if(phone)localClock()
@@ -530,7 +549,7 @@ const view=new URLSearchParams(location.search).get('view')
 const init=chosen.findIndex(p=>p.id===view)
 const originTitle=document.title,description=$('meta[name=description]'),originText=description.content
 history.scrollRestoration='manual'
-let page='',previous,dispose,animation
+let page='',previous,dispose,animation,readerY=0,leaving=false
 const linkFor=id=>$('[data-open="'+id+'"]')
 // Preserve the decoded frame and playback time in both directions. Older
 // WebKit can move the same muted inline video synchronously with append().
@@ -555,7 +574,7 @@ function sourceFrame(link){
  const width=ratio?fit(r.width,r.height*ratio):r.width
  return {a,ratio,width,full,logo}
 }
-function animateCase(from,back,done){
+function animateCase(from,back,done,elapsed){
  if(!from){done();return}
  const {a,ratio,width,full}=from
  const art=$('.hero-art',detail),b=art.getBoundingClientRect()
@@ -572,6 +591,13 @@ function animateCase(from,back,done){
   const transform='translate3d('+(l.x-m.x+(l.width-m.width)/2)+'px,'+(l.y-m.y+(l.height-m.height)/2)+'px,0) scale('+l.width/m.width+')'
   anims.push(mark.animate([{transform},{transform:'none'}],opts))
  }
+ // When leaving mid-article, return from the visible content instead of
+ // flashing the top of the project. Limit travel to one screen.
+ if(back&&readerY){
+   const distance=Math.min(readerY,detail.clientHeight)
+   const slide={duration:280,easing:'cubic-bezier(.36,0,.2,1)',fill:'both'}
+   anims.push($('.hero',detail).animate([{transform:'translateY(-'+distance+'px)'},{transform:'none'}],slide))
+ }
  const fade=full?'.role,.explore,.bar,.return':'.project-head,.bar,.return'
  for(const item of $$(fade,detail))anims.push(item.animate([{opacity:0},{opacity:0,offset:.48},{opacity:1}],opts))
  const end=()=>{
@@ -580,14 +606,21 @@ function animateCase(from,back,done){
   for(const a of anims)a.cancel()
   done()
  }
+ // A quick Back/Forward reverses the unfinished zoom at its current frame.
+ if(elapsed!=null)for(const a of anims)a.currentTime=Math.max(0,opts.duration-elapsed)
+ end.elapsed=()=>anims[0].currentTime||0
  animation=end;anims[0].onfinish=end
 }
-function open(id,source,push=true){
+function open(id,source,push=true,elapsed){
  const tmpl=$('#page-'+id)
  if(!tmpl||page)return
  animation?.()
+ // A project can be tapped while the document is still coasting.
+ // Stop the underlying navigation and keep its location for Back.
+ reposition(scrollY)
  previous=source;page=id
- const from=sourceFrame(source)
+ if(push)readerY=0
+ const from=readerY>0?null:sourceFrame(source)
  const readerHeight=innerHeight
  const active=source&&$('video',source)
  // During the zoom only the header, return button and hero are visible.
@@ -612,6 +645,7 @@ function open(id,source,push=true){
  detail.classList.add('reader')
  detail.classList.toggle('moving',!!from)
  detail.replaceChildren(body);detail.hidden=false
+ detail.scrollTo({top:readerY,behavior:'instant'})
  if(id==='archive'){
    dispose=window.mountCase(detail)
    for(const a of $$('.tile',detail)){
@@ -652,40 +686,47 @@ function open(id,source,push=true){
      article.append(sections)
    }
    detail.classList.remove('moving')
-   const heading=$('h1',detail)
+   const index=slides.indexOf(source)
+   if(index>=0&&Math.abs(strip.scrollLeft-step*index)>1)select(index,true)
+   const heading=(readerY>0&&$('#overview',detail))||$('h1',detail)
    if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
- })
+ },elapsed)
 }
-function close(id){
+function close(id,elapsed){
  animation?.()
+ readerY=Math.max(0,detail.scrollTop)
+ if(Math.abs(scrollY-position)>0.5)reposition(position)
  const vid=$('.hero-art video',detail)
  const from=!id&&sourceFrame(previous)
  dispose?.()
- detail.scrollTop=0
  if(from){
    detail.classList.add('moving')
-   $('.bar',detail).classList.remove('solid-bar')
-   if(page==='lendii')$('.bar',detail).classList.add('light')
+   if(readerY){
+     detail.scrollTo({top:readerY,behavior:'instant'})
+     $('.hero',detail).style.translate='0 '+readerY+'px'
+   }
    if(vid){seen.add(vid);refresh()}
  }
  animateCase(from,true,()=>{
   home.inert=false
   if(vid)carry(vid,$('.art',previous))
+  detail.scrollTo({top:0,behavior:'instant'})
   detail.hidden=true;detail.replaceChildren();detail.classList.remove('reader','moving')
-  page='';dispose=null
+  page='';dispose=null;leaving=false
   document.title=originTitle;description.content=originText
   previous?.focus({preventScroll:true})
   paint();refresh()
   if(id)go(id,true)
- })
+ },elapsed)
 }
 wide.addEventListener('change',()=>animation?.())
 media.addEventListener('change',()=>animation?.())
 let destination=''
 addEventListener('popstate',e=>{
+ const elapsed=animation?.elapsed()
  animation?.()
- if(page){close(destination);destination=''}
- else if(e.state?.phoneCase)open(e.state.phoneCase,linkFor(e.state.phoneCase),false)
+ if(page){leaving=true;close(destination,elapsed);destination=''}
+ else if(e.state?.phoneCase)open(e.state.phoneCase,linkFor(e.state.phoneCase),false,elapsed)
 })
 document.addEventListener('click',e=>{
  if(e.defaultPrevented||e.button||e.ctrlKey||e.shiftKey||e.metaKey||e.altKey)return
@@ -695,12 +736,14 @@ document.addEventListener('click',e=>{
  if(a.dataset.open){e.preventDefault();open(a.dataset.open,a);return}
  if(page&&a.matches('[data-return],.bar a,.end a')&&a.href.includes('?view=')){
    e.preventDefault()
+   if(leaving)return
+   leaving=true
    destination=a.hasAttribute('data-return')?'':new URL(a.href).searchParams.get('view')
    history.back()
  }
 })
 document.addEventListener('keydown',e=>{
- if(e.key==='Escape'&&page)history.back()
+ if(e.key==='Escape'&&page&&!leaving){leaving=true;history.back()}
  if(e.key.toLowerCase()==='p'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){halted=!halted;refresh()}
 })
 resize()

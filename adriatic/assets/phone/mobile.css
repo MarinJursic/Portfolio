@@ -291,7 +291,7 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
    scroll offset and the reader scrolls independently once the zoom settles. */
 #detail.reader{position:fixed;inset:0;min-height:0;z-index:85;overflow-y:auto;overscroll-behavior:contain}
 #detail.reader.moving{touch-action:pinch-zoom;overflow:hidden;will-change:clip-path}
-#detail.reader.moving .hero~*{display:none}
+#detail.reader.moving .hero{z-index:1}
 #detail.reader.moving .bar{transition:none}
 #detail.reader .bar.light{background:linear-gradient(#07152785,#07152740 62%,transparent)}
 #detail.reader .hero-art video{pointer-events:none}

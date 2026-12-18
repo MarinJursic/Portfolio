@@ -2,7 +2,12 @@
 {
  const compact=matchMedia('(max-width:680px), (pointer:coarse) and (max-width:960px) and (max-height:500px)')
  window.phoneLayout=compact.matches
- compact.addEventListener?.('change',()=>{if(compact.matches!==window.phoneLayout)location.reload()})
+ // A landscape toolbar can cross the height breakpoint during a swipe.
+ const switchLayout=()=>{if(compact.matches!==window.phoneLayout)location.reload()}
+ if(matchMedia('(pointer:coarse)').matches){
+   let width=innerWidth
+   addEventListener('resize',()=>{if(width!==innerWidth){width=innerWidth;switchLayout()}})
+ }else compact.addEventListener?.('change',switchLayout)
 }
 </script><script>if(phoneLayout)document.write('<link rel="stylesheet" href="../../assets/phone/cases.css">')</script><script>
 if(!phoneLayout)document.write('<script defer src="../../assets/work.js"><\/script><script defer src="../../assets/brain.js"><\/script>')
