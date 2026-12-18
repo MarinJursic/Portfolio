@@ -9,6 +9,32 @@ base.href=navStart
 document.head.append(base)
 const media=matchMedia('(prefers-reduced-motion: reduce)')
 const light=()=>media.matches||navigator.connection?.saveData||/^(2g|3g|slow-2g)$/.test(navigator.connection?.effectiveType)
+// Sample the browser's real cadence, including power-saving limits. Never
+// hold up the poster, controls or loader while choosing a video source.
+function highRefresh(){
+ if(light()||!navigator.mediaCapabilities?.decodingInfo)return Promise.resolve(false)
+ return new Promise(resolve=>{
+   let prev,fast=0,count=0
+   function sample(t){
+    if(prev!==undefined){
+     if(t>prev&&t-prev<13.5)fast++
+     if(fast>=4)return resolve(true)
+     if(++count>=8)return resolve(false)
+    }
+    prev=t
+    requestAnimationFrame(sample)
+   }
+   requestAnimationFrame(sample)
+ }).then(async fast=>{
+   if(!fast)return false
+   const info=await navigator.mediaCapabilities.decodingInfo({type:'file',video:{
+     contentType:'video/mp4; codecs="avc1.640020"',width:720,height:610,bitrate:940000,framerate:120
+   }})
+   return info.supported&&info.smooth
+ }).catch(()=>false)
+}
+const cadence=highRefresh()
+let use120=false
 const clamp=(v,l=0,h=1)=>Math.max(l,Math.min(v,h))
 const dir='assets/phone/'
 const mail='marin.jursic@gmail.com'
@@ -87,9 +113,10 @@ for(const n of [...story.childNodes]){
  n.replaceWith(part)
 }
 const words=$$('.word'),strip=$('.strip'),slides=$$('.slide'),work=$('#work'),mast=$('#mast'),scene=$('.scene'),about=$('#about'),contact=$('#contact')
-let selected=-1,step=0,frame=0,last=-1,scrollFrame=0
+const nativeTrack=CSS.supports('timeline-scope:--cards')&&CSS.supports('animation-timeline:--cards')
+work.style.setProperty('--first',1/slides.length)
+let selected=-1,step=0,last=-1,scrollFrame=0
 function gallery(){
- frame=0
  if(!step||home.hidden)return
  const pos=clamp(strip.scrollLeft/step,0,slides.length-1)
  const index=Math.round(pos)
@@ -99,13 +126,25 @@ function gallery(){
    selected=index
    const project=chosen[index]
    $('.ghost').textContent=project.name
-   work.style.setProperty('--wash',project.tone)
+   work.style.backgroundColor='color-mix(in srgb,'+project.tone+' 43%,#f6f7f2)'
  }
+ if(nativeTrack&&!media.matches)return
  const pct=(1+pos)/slides.length
  $('.track i').style.transform='scaleX('+pct+')'
  $('.track').style.setProperty('--p',pct*100+'%')
 }
-strip.addEventListener('scroll',()=>{if(!frame)frame=requestAnimationFrame(gallery)},{passive:true})
+// The native timeline drives the bar continuously. Only update the label
+// and wash as cards cross the midpoint, including during a fling.
+if(nativeTrack){
+ const cards=new IntersectionObserver(gallery,{root:strip,threshold:.5})
+ for(const slide of slides)cards.observe(slide)
+}
+function trackMotion(){
+ if(!nativeTrack||media.matches)strip.addEventListener('scroll',gallery,{passive:true})
+ else strip.removeEventListener('scroll',gallery)
+}
+trackMotion()
+media.addEventListener('change',trackMotion)
 function select(i,instant=false){
  const index=clamp(i,0,slides.length-1)
  strip.scrollTo({left:step*index,behavior:media.matches||instant?'instant':'smooth'})
@@ -120,12 +159,26 @@ strip.addEventListener('keydown',e=>{
 })
 const nativeScroll=CSS.supports('animation-timeline:scroll(root block)')&&CSS.supports('animation-range:0px 100svh')
 const water=$('.water'),title=$('.scene .intro'),hint=$('#scroll'),needles=$('.needles'),ruler=$('.ruler i')
-let deskHeight,aboutHeight,workY,contactY,mastH,readStart,readSpan,lastWord=-1
+let canopy=0,deskHeight,aboutHeight,workY,contactY,mastH,readStart,readSpan,lastWord=-1
+// A marker extends down to each scroll boundary. Even a jump across
+// multiple sections crosses the markers, in either direction.
+function marker(parent,observer){
+ const el=document.createElement('span')
+ el.setAttribute('aria-hidden','true')
+ el.style.cssText='position:absolute;top:0;left:0;width:1px;pointer-events:none'
+ parent.append(el)
+ observer.observe(el)
+ return el
+}
+const boundaries=nativeScroll?new IntersectionObserver(paint):null
+const marks=boundaries?Array.from({length:4},()=>marker(home,boundaries)):[]
 function paint(){
  scrollFrame=0
  if(home.inert)return
- const y=Math.max(scrollY,0)
- const open=clamp(y/deskHeight)
+ // A marker touching the viewport edge still counts as intersecting.
+ // Use matching whole pixels for fractional offsets on high-density screens.
+ const y=Math.max(nativeScroll?Math.ceil(scrollY):scrollY,0)
+ const open=clamp((y-canopy)/(deskHeight-canopy))
  if(!nativeScroll&&(open<1||last<1)){
   const scale=1+open*1.35+open*open*.65
   table.style.transform=media.matches?'':'translate3d(0,'+(-open*deskHeight*.82)+'px,0) scale('+scale+')'
@@ -135,7 +188,10 @@ function paint(){
  }
  const changed=(open===1)!==(last===1)
  last=open
- if(changed)refresh()
+ if(changed){
+  scene.classList.toggle('covered',open===1)
+  refresh()
+ }
  const section=y+mastH*.88
  const sectionId=section>=contactY?'contact':section>=workY?'work':section>=deskHeight?'about':'desk'
  if(mast.dataset.section!==sectionId){
@@ -154,14 +210,22 @@ function paint(){
  lastWord=word
 }
 function resize(){
+ const oldCanopy=canopy,oldContact=contactY
  const i=Math.max(0,selected),oldStep=step,oldHeight=deskHeight,oldAbout=aboutHeight
  step=slides[1].getBoundingClientRect().left-slides[0].getBoundingClientRect().left
+ canopy=scene.offsetTop
  mastH=mast.offsetHeight;deskHeight=about.offsetTop;aboutHeight=about.offsetHeight;workY=work.offsetTop;contactY=contact.offsetTop
  if(!step||!deskHeight)return
- readStart=.42*deskHeight
+ if(boundaries){
+   const line=mastH*.88
+   const ends=[deskHeight-line,workY-line,contactY-line,deskHeight]
+   marks.forEach((mark,i)=>mark.style.height=Math.ceil(ends[i])-1+'px')
+ }
+ if(canopy&&oldContact!==contactY)home.style.setProperty('--nav-travel',contactY+'px')
+ readStart=canopy+.42*(deskHeight-canopy)
  readSpan=.6*aboutHeight
- if(nativeScroll&&(oldHeight!==deskHeight||oldAbout!==aboutHeight)){
-   scene.parentElement.style.setProperty('--travel',deskHeight+'px')
+ if(nativeScroll&&(oldCanopy!==canopy||oldHeight!==deskHeight||oldAbout!==aboutHeight)){
+   scene.parentElement.style.setProperty('--travel',(deskHeight-canopy)+'px')
    const unit=readSpan/(words.length+2)
    const range=(node,start,end)=>{
      node.style.setProperty('--read-start',start+'px')
@@ -174,61 +238,150 @@ function resize(){
  paint()
 }
 const resizeObserver=new ResizeObserver(resize)
-resizeObserver.observe(home)
-resizeObserver.observe(strip)
-addEventListener('scroll',()=>{
- if(home.inert)return
- if(nativeScroll)paint()
- else if(!scrollFrame)scrollFrame=requestAnimationFrame(paint)
+// Only these sizes affect the scroll ranges. Contact follows the dynamic
+// viewport as browser controls retract, without moving any boundary.
+for(const el of [mast,scene.parentElement,about,work,strip])resizeObserver.observe(el,{box:'border-box'})
+// WebKit can clamp the scroll position against the *old* page height
+// before extending Contact to fill the taller viewport. Only correct that
+// exact displacement when the last pixel was visible before the resize.
+let atEnd=false,footerHeight=0
+const endPixel=document.createElement('span')
+endPixel.style.cssText='position:absolute;bottom:0;left:0;width:1px;height:1px;pointer-events:none'
+contact.append(endPixel)
+new IntersectionObserver(([entry])=>{atEnd=entry.intersectionRatio===1},{threshold:1}).observe(endPixel)
+new ResizeObserver(()=>{
+ const height=contact.offsetHeight,growth=height-footerHeight
+ footerHeight=height
+ if(!atEnd||home.inert||growth<=0||growth>160)return
+ const end=contact.offsetTop+height-innerHeight
+ if(Math.abs(end-scrollY-growth)<1)scrollTo({top:end,behavior:'instant'})
+}).observe(contact,{box:'border-box'})
+// Browsers without scroll timelines need a single batched visual update.
+if(!nativeScroll)addEventListener('scroll',()=>{
+ if(!home.inert&&!scrollFrame)scrollFrame=requestAnimationFrame(paint)
 },{passive:true})
 function go(id,instant=false){
  const target=document.getElementById(id)
  if(!target||target.parentElement!==home)return
  target.focus({preventScroll:true})
- scrollTo({top:id==='desk'?0:target.offsetTop,behavior:media.matches||instant?'instant':'smooth'})
+ scrollTo({top:id==='desk'?canopy:target.offsetTop,behavior:media.matches||instant?'instant':'smooth'})
 }
 
 
 // Preserve native page panning and pinch zoom. Sideways motion picks up a prop.
 const journal=$('#journal'),phoneCard=$('#phoneCard')
 $('#copy',journal).innerHTML='<p class="byline">Marin Juršić</p><h2>Hi, I’m Marin.</h2><p>I’m a software engineer from Croatia. I study artificial intelligence.</p><a href="mailto:'+mail+'">'+mail+'</a>'
-$('#phoneSea').loading='lazy'
+$('#phoneSea').decoding='async'
 $('#phoneSea').src=dir+'bay.webp'
+const clockTime=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit'})
+const clockDate=new Intl.DateTimeFormat('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Zagreb'})
 function localClock(){
- const date=new Date(),format=opt=>date.toLocaleTimeString('en-GB',{timeZone:'Europe/Zagreb',hour:'2-digit',minute:'2-digit',...opt})
- $('#clock').textContent=format()
- $('#today').textContent=date.toLocaleDateString('en-GB',{weekday:'long',day:'numeric',month:'long',timeZone:'Europe/Zagreb'})
- $('.location time').textContent=format()
+ const date=new Date(),time=clockTime.format(date)
+ if($('#clock').textContent===time)return
+ $('#clock').textContent=time
+ $('#today').textContent=clockDate.format(date)
+ $('.location time').textContent=time
 }
 localClock()
 setInterval(()=>{if(!document.hidden)localClock()},30000)
+// Both dialogs start at the actual prop, even after dragging. The front
+// cover pivots on the binding, while the phone display wakes as it rises.
+const cover=document.createElement('span')
+cover.className='cover'
+cover.setAttribute('aria-hidden','true')
+journal.prepend(cover)
+let raised
+function liftFrames(r,dialog){
+ const d=dialog.getBoundingClientRect()
+ const dx=r.x-d.x+(r.width-d.width)/2,dy=r.y-d.y+(r.height-d.height)/2
+ const scale=r.width/d.width
+ const tilt=Math.acos(clamp(r.height/(d.height*scale),.25,.84))
+ return [
+   {transform:'translate3d('+dx+'px,'+dy+'px,0) scale('+scale+') rotateX('+tilt+'rad) rotateZ('+(dialog===phoneCard?-8:3)+'deg)',opacity:.8},
+   {transform:'translate3d(0,0,0) scale(1) rotateX(0rad) rotateZ(0deg)',opacity:1}
+ ]
+}
+function settleProp(){
+ if(!raised)return
+ const {dialog,source,animations}=raised
+ raised=null
+ for(const a of animations){a.onfinish=null;a.cancel()}
+ source.classList.remove('raised')
+ dialog.classList.remove('closing')
+ dialog.inert=false
+ if(dialog.open)dialog.close()
+}
+function dismiss(dialog){
+ if(!raised||raised.dialog!==dialog)return dialog.close()
+ if(!dialog.open)return
+ const {animations}=raised
+ if(media.matches||!animations[0]?.currentTime)return settleProp()
+ // The desk can rotate while the visitor is reading or saving a contact.
+ if(raised.rotated)animations[0].effect.setKeyframes(liftFrames($('img',raised.source).getBoundingClientRect(),dialog))
+ // End modality now, so the next tap or pan never targets the backdrop.
+ // The same element finishes its return as a non-interactive fixed layer.
+ dialog.classList.add('closing')
+ dialog.close()
+ dialog.inert=true
+ for(const a of animations){
+   a.effect.updateTiming({fill:'backwards'})
+   a.updatePlaybackRate(-1.8)
+   a.play()
+ }
+ animations[0].onfinish=settleProp
+}
 for(const dialog of [journal,phoneCard]){
- $('[data-dismiss]',dialog).onclick=()=>dialog.close()
+ $('[data-dismiss]',dialog).onclick=()=>dismiss(dialog)
+ dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss(dialog)})
+ dialog.addEventListener('close',()=>{if(!dialog.open&&!dialog.inert&&dialog===raised?.dialog)settleProp()})
  dialog.addEventListener('click',e=>{
+   if(e.target!==dialog)return
    const box=dialog.getBoundingClientRect()
-   if(e.target===dialog&&(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom))dialog.close()
+   if(e.clientX<box.left||e.clientX>box.right||e.clientY<box.top||e.clientY>box.bottom)dismiss(dialog)
  })
 }
 function show(dialog,el){
- localClock()
+ if(raised?.dialog.inert)settleProp()
+ if(raised||dialog.open)return
+ const phone=dialog===phoneCard
+ const r=$('img',el).getBoundingClientRect()
+ if(phone)localClock()
  dialog.showModal()
- if(media.matches)return
- const d=dialog.getBoundingClientRect(),r=el.getBoundingClientRect()
- const dx=r.x-d.x+(r.width-d.width)/2,dy=r.y-d.y+(r.height-d.height)/2
- dialog.animate([{transform:'translate('+dx+'px,'+dy+'px) perspective(800px) rotateX(56deg) scale(.24)',opacity:.4},{transform:'none',opacity:1}],{duration:380,easing:'cubic-bezier(.18,.85,.25,1)'})
+ dialog.scrollTop=0
+ if(media.matches||!dialog.animate)return
+ const duration=phone?335:390
+ const lift=dialog.animate(liftFrames(r,dialog),{duration,easing:'cubic-bezier(.22,.68,.22,1)'})
+ const reveal=phone
+   ?$('.wall',dialog).animate([{opacity:0},{opacity:0,offset:.12},{opacity:1,offset:.72},{opacity:1}],duration)
+   :cover.animate([
+      {transform:'perspective(850px) rotateY(0deg)',opacity:1,offset:0},
+      {transform:'perspective(850px) rotateY(0deg)',opacity:1,offset:.18,easing:'cubic-bezier(.42,0,.24,1)'},
+      {transform:'perspective(850px) rotateY(-90deg)',opacity:1,offset:.91},
+      {transform:'perspective(850px) rotateY(-90deg)',opacity:0}
+    ],duration)
+ el.classList.add('raised')
+ raised={dialog,source:el,animations:[lift,reveal]}
 }
+function finishLift(){
+ if(!raised)return
+ if(!raised.dialog.open)return settleProp()
+ for(const a of raised.animations)a.finish()
+ raised.rotated=true
+}
+media.addEventListener('change',()=>{if(media.matches)finishLift()})
 const table=$('#table'),wipe=$('#wipe'),spill=$('#spill')
 function tip(){
+ const width=table.clientWidth,height=table.clientHeight
  const cup=$('#cup'),edge=cup.offsetLeft+cup.offsetWidth*.45+cup.dx
- const x=clamp(edge,table.clientWidth*.19,table.clientWidth*.81)
- const y=clamp(cup.offsetTop+cup.offsetHeight+cup.dy+18,table.clientHeight*.69,table.clientHeight*.79)
- const side=edge>table.clientWidth/2?-1:1
+ const x=clamp(edge,width*.19,width*.81)
+ const y=clamp(cup.offsetTop+cup.offsetHeight+cup.dy+18,height*.69,height*.79)
+ const side=edge>width/2?-1:1
  if(!media.matches)cup.animate([{rotate:'0deg'},{rotate:(side*36)+'deg',offset:.36},{rotate:'0deg'}],{duration:540,easing:'ease-in-out'})
  spill.replaceChildren()
  for(let i=0;i<14;i++){
    const drop=document.createElement('i')
    const dx=Math.sin(i*9.31)*i*3,dy=Math.cos(i*4.5)*i
-   drop.style.cssText='left:'+(100*(x+dx+side*22)/table.clientWidth)+'%;top:'+(100*(y+dy)/table.clientHeight)+'%;width:'+(i<6?6:1+Math.random()*1.3)+'%;rotate:'+dx+'deg'
+   drop.style.cssText='left:'+(100*(x+dx+side*22)/width)+'%;top:'+(100*(y+dy)/height)+'%;width:'+(i<6?6:1+Math.random()*1.3)+'%;rotate:'+dx+'deg'
    spill.append(drop)
    if(!media.matches)drop.animate([{transform:'translate('+(edge-x-dx-side*22)+'px,-44px) scale(.08,.2)'},{transform:'translate('+(-dx/2)+'px,-54px) scale(.18,.32)',offset:.34},{transform:'scale(1)'}],{delay:125+i*12,duration:320+i*6,fill:'backwards',easing:'ease-in'})
  }
@@ -243,10 +396,15 @@ wipe.onclick=()=>{
 for(const el of $$('.prop')){
  el.dx=el.dy=0
  let down=null,suppress=false
- function place(x,y){
-  const extra=Math.max(0,(innerWidth-table.clientWidth)/2-12)
-  el.dx=clamp(x,-el.offsetLeft-extra-10,table.clientWidth+extra-el.offsetLeft-el.clientWidth+10)
-  el.dy=clamp(y,.45*table.clientHeight-el.offsetTop,.83*table.clientHeight-el.offsetTop-el.clientHeight)
+ function limits(){
+  const width=table.clientWidth,height=table.clientHeight,left=el.offsetLeft,top=el.offsetTop
+  const extra=Math.max(0,(innerWidth-width)/2-12)
+  return {minX:-left-extra-10,maxX:width+extra-left-el.clientWidth+10,
+          minY:.45*height-top,maxY:.83*height-top-el.clientHeight}
+ }
+ function place(x,y,bounds=limits()){
+  el.dx=clamp(x,bounds.minX,bounds.maxX)
+  el.dy=clamp(y,bounds.minY,bounds.maxY)
   el.style.translate=el.dx+'px '+el.dy+'px'
  }
  el.onpointerdown=e=>{
@@ -258,10 +416,21 @@ for(const el of $$('.prop')){
  el.onpointermove=e=>{
    if(!down||!e.isPrimary)return
    const x=e.clientX-down.x,y=e.clientY-down.y
-   if(!suppress&&Math.abs(x)<7&&Math.abs(y)<9)return
-   suppress=true;el.classList.add('lift');place(down.a+x,down.b+y)
+   if(!suppress){
+    // Leave vertical and diagonal pans to the browser. A horizontal drag
+    // measures the table just once, before changing the object's style.
+    if(e.pointerType==='touch'&&Math.abs(y)>=Math.abs(x))return
+    if(Math.abs(x)<7&&Math.abs(y)<9)return
+    down.bounds=limits()
+    suppress=true
+    el.classList.add('lift')
+   }
+   place(down.a+x,down.b+y,down.bounds)
  }
- el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{down=null;el.classList.remove('lift')}
+ el.onlostpointercapture=el.onpointercancel=el.onpointerup=()=>{
+   if(down&&suppress)el.classList.remove('lift')
+   down=null
+ }
  el.onclick=e=>{
   if(suppress&&e.detail)return
   if(el.id==='cup')tip()
@@ -284,27 +453,41 @@ const wide=matchMedia('(orientation:landscape)')
 const seen=new Set(),films=$$('video[data-url]',home)
 let ready=false,halted=false
 function refresh(){
+ const play=ready&&!halted&&!document.hidden&&!light()
  for(const v of films){
-   const active=!((wide.matches||last>=1)&&v.closest('.water'))&&ready&&!halted&&(!home.inert||detail.contains(v))&&!document.hidden&&!light()&&seen.has(v)
-   if(!active){v.pause();continue}
+   const active=play&&seen.has(v)&&(!home.inert||detail.contains(v))&&!(v.parentElement===water&&(wide.matches||last>=1))
+   if(!active){if(!v.paused)v.pause();continue}
    if(!v.src){
-    v.muted=true;v.src=v.dataset.url
+    v.muted=true
+    const url=v.dataset.url
+    if(use120&&/\/(bay|cortex)\.mp4$/.test(url)){
+      v.onerror=()=>{v.onerror=null;v.src=url;refresh()}
+      v.src=url.replace('.mp4','-120.mp4')
+    }else v.src=url
     v.onplaying=()=>{v.classList.add('playing');v.closest('.hero-art')?.classList.add('ready')}
    }
    if(v.paused)v.play().catch(()=>{})
  }
 }
 const watch=new IntersectionObserver(entries=>{
- for(const e of entries)e.isIntersecting&&e.intersectionRatio>=.12?seen.add(e.target):seen.delete(e.target)
- refresh()
-},{threshold:[0,.12]})
+ let changed=false
+ for(const {target,intersectionRatio} of entries){
+   const visible=intersectionRatio>=.12
+   if(visible===seen.has(target))continue
+   changed=true
+   if(visible)seen.add(target)
+   else seen.delete(target)
+ }
+ if(changed)refresh()
+},{threshold:.12})
 for(const el of films)watch.observe(el)
 document.addEventListener('visibilitychange',refresh)
 wide.addEventListener('change',()=>{
+ finishLift()
  for(const obj of $$('.prop')){obj.dx=obj.dy=0;obj.style.translate=''}
  wipe.hidden=true;spill.replaceChildren();refresh()
 })
-media.addEventListener('change',()=>{refresh();paint()})
+media.addEventListener('change',()=>{refresh();paint();gallery()})
 // Preserve the native mail link. If no client takes focus, provide
 // immediate alternatives without navigating away or sending anything.
 const mailHelp=document.createElement('div')
@@ -318,12 +501,21 @@ copyMail.onclick=async()=>{
  catch{copyMail.textContent='marin.jursic@gmail.com';const range=document.createRange();range.selectNodeContents(copyMail);getSelection().removeAllRanges();getSelection().addRange(range)}
 }
 let composeTimer
+function cancelCompose(){
+ clearTimeout(composeTimer)
+ if(mailHelp.showPopover&&mailHelp.matches(':popover-open'))mailHelp.hidePopover()
+ removeEventListener('scroll',cancelCompose)
+}
+mailHelp.addEventListener('toggle',e=>{
+ if(e.newState==='closed')removeEventListener('scroll',cancelCompose)
+})
 function compose(e){
  if(!mailHelp.showPopover||e.metaKey||e.ctrlKey||e.altKey||e.shiftKey)return
  const link=e.currentTarget
  clearTimeout(composeTimer)
+ addEventListener('scroll',cancelCompose,{passive:true,once:true})
  composeTimer=setTimeout(()=>{
-   if(link.hidden||document.hidden||!document.hasFocus()||!detail.hidden)return
+   if(link.hidden||document.hidden||!document.hasFocus()||!detail.hidden)return cancelCompose()
    copyMail.textContent='Copy email'
    mailHelp.showPopover({source:link})
    const r=link.getBoundingClientRect()
@@ -331,10 +523,7 @@ function compose(e){
    mailHelp.style.top=(r.bottom>innerHeight-mailHelp.offsetHeight-30?r.top-mailHelp.offsetHeight-9:r.bottom+9)+'px'
  },360)
 }
-for(const ev of ['blur','scroll','resize'])addEventListener(ev,()=>{
- clearTimeout(composeTimer)
- if((mailHelp.showPopover&&mailHelp.matches(':popover-open')))mailHelp.hidePopover()
-},{passive:true})
+for(const ev of ['blur','resize'])addEventListener(ev,cancelCompose)
 for(const el of $$('a[href^="mailto:"]',home))el.addEventListener('click',compose)
 
 const view=new URLSearchParams(location.search).get('view')
@@ -399,8 +588,18 @@ function open(id,source,push=true){
  animation?.()
  previous=source;page=id
  const from=sourceFrame(source)
+ const readerHeight=innerHeight
  const active=source&&$('video',source)
- const body=tmpl.content.cloneNode(true)
+ // During the zoom only the header, return button and hero are visible.
+ // Leave the long article and its image requests in the inert template.
+ const hero=from&&$('.hero',tmpl.content)
+ let body
+ if(hero){
+   const range=hero.ownerDocument.createRange()
+   range.selectNodeContents(tmpl.content)
+   range.setEndAfter(hero)
+   body=range.cloneContents()
+ }else body=tmpl.content.cloneNode(true)
  const art=$('.hero-art',body)
  if(active&&art){
   if(id==='cortex')$('img',art).src=dir+'cortex.webp'
@@ -409,6 +608,7 @@ function open(id,source,push=true){
  if(push)history.pushState({phoneCase:id},'',location.protocol==='file:'?'#work/'+id:source.href)
  document.title=tmpl.dataset.title;description.content=tmpl.dataset.description
  home.inert=true
+ detail.style.setProperty('--reader-height',readerHeight+'px')
  detail.classList.add('reader')
  detail.classList.toggle('moving',!!from)
  detail.replaceChildren(body);detail.hidden=false
@@ -428,18 +628,29 @@ function open(id,source,push=true){
     bar.classList.toggle('solid-bar',solid)
     if(id==='lendii')bar.classList.toggle('light',!solid)
    }
-   detail.addEventListener('scroll',header,{passive:true})
-   dispose=()=>detail.removeEventListener('scroll',header)
+   const topEdge=new IntersectionObserver(header,{root:detail})
+   const topMark=marker(detail,topEdge)
+   topMark.style.height='10px'
+   dispose=()=>topEdge.disconnect()
    $('[data-read]',detail).onclick=e=>{
      e.preventDefault();animation?.()
      const overview=$('#overview',detail)
      overview.focus({preventScroll:true})
-     overview.scrollIntoView({behavior:media.matches?'instant':'smooth',block:'start'})
+     // Only the reader should move. scrollIntoView can pan its ancestors.
+     const y=detail.scrollTop+overview.getBoundingClientRect().top-$('.bar',detail).offsetHeight
+     detail.scrollTo({top:y,behavior:media.matches?'instant':'smooth'})
    }
    carry(active,art)
  }
  refresh()
  animateCase(from,false,()=>{
+   if(hero){
+     const article=$('article',detail)
+     const sections=document.createDocumentFragment()
+     for(let next=hero.nextElementSibling;next;next=next.nextElementSibling)sections.append(next.cloneNode(true))
+     for(const img of $$('img',sections))img.decoding='async'
+     article.append(sections)
+   }
    detail.classList.remove('moving')
    const heading=$('h1',detail)
    if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true})}
@@ -494,12 +705,27 @@ document.addEventListener('keydown',e=>{
 })
 resize()
 if(init!==-1)select(init,true)
-if(view)go(init!==-1?'work':view,true)
-if(!view&&location.hash==='#work')go('work',true)
+const entry=init!==-1?'work':view||(location.hash==='#work'?'work':'')
+if(entry)go(entry,true)
+if(canopy){
+ paint()
+ // Safari can reset an early programmatic scroll when it shows a new tab.
+ // Only recover an initial deep link, never a history or gesture position.
+ if(entry&&entry!=='desk')addEventListener('pageshow',e=>{
+   if(!e.persisted)requestAnimationFrame(()=>requestAnimationFrame(()=>{
+     if(!page&&scrollY<=canopy&&document.activeElement?.id===entry)go(entry,true)
+   }))
+ },{once:true})
+}
+deskLoader.lock(home.children)
 home.dataset.mounted=''
 Promise.allSettled([document.fonts.load('600 18px Satoshi'),...$$('#desk img').map(el=>el.decode())]).then(()=>{
  if(!home.hidden)resize()
- document.documentElement.dataset.phoneReady=''
- requestAnimationFrame(()=>requestAnimationFrame(()=>{ready=true;refresh()}))
+ deskLoader.finish().then(()=>{document.documentElement.dataset.phoneReady=''})
+ Promise.race([cadence,new Promise(resolve=>setTimeout(()=>resolve(false),180))]).then(fast=>{
+   use120=fast
+   ready=true
+   refresh()
+ })
 })
 })()

@@ -1,3 +1,34 @@
+if(window.phoneLayout){
+ // Some in-app browsers report a new small viewport as their controls
+ // collapse. Keep the same section origins through a chrome-only resize.
+ // The final sea can still grow with the visible viewport. Remeasure for
+ // rotation, split view and large resizes, including in an open article.
+ const sizeProbe=document.createElement('div')
+ sizeProbe.id='phone-size'
+ sizeProbe.setAttribute('aria-hidden','true')
+ document.body.append(sizeProbe)
+ const touch=matchMedia('(pointer:coarse)')
+ let stableWidth,stableHeight
+ function rememberSize(){
+  const {width,height}=sizeProbe.getBoundingClientRect()
+  if(!height||!width)return
+  if(stableWidth===width&&touch.matches&&Math.abs(height-stableHeight)<=Math.min(160,stableHeight*.3)
+     &&(height>=width)===(stableHeight>=width))return
+  stableWidth=width
+  stableHeight=height
+  const sizes=getComputedStyle(sizeProbe)
+  const safe=Math.max(18,parseFloat(sizes.paddingBottom))
+  const bars=sizes.paddingTop
+  document.documentElement.style.setProperty('--panel',height+'px')
+  document.documentElement.style.setProperty('--unit',height/100+'px')
+  document.documentElement.style.setProperty('--safe',safe+'px')
+  document.documentElement.style.setProperty('--bar-space',bars)
+  const reader=document.querySelector('#detail.reader')
+  if(reader)reader.style.setProperty('--reader-height',innerHeight+'px')
+ }
+ rememberSize()
+ new ResizeObserver(rememberSize).observe(sizeProbe,{box:'border-box'})
+}
 window.mountCase=function(root,options={}){
  const controller=new AbortController(),on=(el,event,f)=>el.addEventListener(event,f,{signal:controller.signal})
  const bar=root.querySelector('.bar'),hero=root.querySelector('.hero')
@@ -110,8 +141,26 @@ window.mountCase=function(root,options={}){
    bar.classList.toggle('solid-bar',scrollY>10)
    bar.classList.toggle('light',!!dark&&scrollY<=10)
  }
- on(window,'scroll',header);header()
- if(draw||movie){on(window,'scroll',visibility);on(window,'resize',visibility);visibility()}
+ if(window.phoneLayout&&window.IntersectionObserver){
+   // Direct phone links scroll the document, outside the home page reader.
+   // The markers follow the hero and safe area as the viewport changes.
+   const watchEdge=(height,update)=>{
+     const edge=document.createElement('span')
+     edge.setAttribute('aria-hidden','true')
+     edge.style.cssText='position:absolute;top:0;left:0;width:1px;pointer-events:none;height:'+height
+     hero.append(edge)
+     const observer=new IntersectionObserver(update)
+     observer.observe(edge)
+     controller.signal.addEventListener('abort',()=>{observer.disconnect();edge.remove()})
+     update()
+   }
+   watchEdge('10px',header)
+   if(draw||movie)watchEdge('calc(100% - var(--bar) - 2px)',visibility)
+   for(const img of root.querySelectorAll('img[loading=lazy]'))img.decoding='async'
+ }else{
+   on(window,'scroll',header);header()
+   if(draw||movie){on(window,'scroll',visibility);on(window,'resize',visibility);visibility()}
+ }
  if(shared&&draw&&!pause)tick(performance.now())
  refresh()
  return ()=>{

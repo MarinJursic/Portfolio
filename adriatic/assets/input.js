@@ -733,11 +733,9 @@ addEventListener('scroll',update,{passive:true});addEventListener('resize',size)
 media.onchange=()=>stop(media.matches)
 stop(media.matches)
 size()
-const loader=$('#loading')
-window.invalidate=update;stageLoad(.58,'Loading')
+window.invalidate=update
 ready(design).then(async()=>{
  $('#phoneSea').src=bitmaps.cliff.src
- stageLoad(.86,'Rendering')
 
  live=true
  const requested=url.get('view')||location.hash.slice(1)
@@ -746,12 +744,11 @@ ready(design).then(async()=>{
  if(Number.isFinite(initial))scrollTo({top:span()*initial,behavior:'instant'})
  progress=scrollY/span();stamp=performance.now()
  render(0,progress);sync()
- stageLoad(1,'Ready')
+ if(isStatic)deskLoader.hide()
+ else deskLoader.finish()
  const direct=file&&location.hash.startsWith('#work/')?(location.hash.slice(6)||'archive'):''
  if(direct&&$('#page-'+direct))showCase(direct)
- if(isStatic)loader.hidden=true
  if(url.has('return')&&homeIDs.includes(requested)&&!direct){
-   loader.hidden=true
    const dest=new URL(location.href);dest.searchParams.delete('return')
    history.replaceState({pos:progress,card:requested},'',dest)
    if(!isStatic){
@@ -760,5 +757,5 @@ ready(design).then(async()=>{
    }
  }
  update()
-}).catch(error=>{$('#route').replaceWith($('#backup').content.cloneNode(true));console.warn(error)})
+}).catch(error=>{deskLoader.hide();$('#route')?.replaceWith($('#backup').content.cloneNode(true));console.warn(error)})
 }
