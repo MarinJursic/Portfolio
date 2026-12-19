@@ -230,10 +230,10 @@ const sizeNav=(w,h)=>Math.min(bounds(w*.0106,13,17),Math.min(w*.039,h*.047))
 let routeP=0,workNow=0
 function nav(w,h,sz,c,id,m,pad){
  const ff='Satoshi',brandWt=646,navWt=534,brandSp=-.025,navSp=-.009
- const bright=c.startsWith('#fff'),outer=id==='out',centre=h*.5
+ const bright=c.startsWith('#fff'),outer=id==='out',centre=h*.5,compact=W<444
  const s=Math.min(outer?bounds(w*.01045,13,17):Math.min(sz,bounds(w*.0106,13,17)),w*.0374)
- const wordsize=s*(w<444?1.12:1.26)
- const actionH=Math.min(h*.78,Math.max(s*2.52,outer?36:0)),cw=s*(w<444?6.59:7.35)
+ const wordsize=s*(compact?1.12:1.26)
+ const actionH=Math.min(h*.78,Math.max(s*2.52,outer?36:0)),cw=s*(compact?6.59:7.35)
  let end=w-pad,key=id+'contact'
  const tap=(k,x,l)=>{if(m){let h=Math.max(outer||w>=W*.94?43:0,actionH);hit(id+k,x-s*.43,centre-h*.5,l+s*.86,h,15)}}
  word('Marin Juršić',pad,centre+wordsize*.344,wordsize,c,ff,brandWt,brandSp)
@@ -242,12 +242,12 @@ function nav(w,h,sz,c,id,m,pad){
   ctx.shadowColor='transparent'
   const hoverOn=hover===key,contrast=bright?INK:SHEET
   box(end-cw,centre-actionH/2,cw,actionH,hoverOn?(bright?'#dfebee':'#164a8d'):c,actionH*.54)
-  word('Contact',end-cw+(w<444?.91:1.2)*s,centre+s*.345,s,contrast,ff,navWt+57,navSp)
-  let dx=end-s*(w<444?1.24:1.54),dy=centre+(hoverOn?.115*s:0),l=.283*s
+  word('Contact',end-cw+(compact?.91:1.2)*s,centre+s*.345,s,contrast,ff,navWt+57,navSp)
+  let dx=end-s*(compact?1.24:1.54),dy=centre+(hoverOn?.115*s:0),l=.283*s
   arrow(dx,dy,l*1.36,contrast,Math.PI/2)
  })
  tap('contact',end-cw,cw)
- const gap=s*(w<444?1.22:2.16)
+ const gap=s*(compact?1.22:2.16)
  end-=cw+gap
  for(let [k,label] of [['about','About'],['work','Work']]){
    const active=(!bright)&&!outer&&(k==='about'?routeP<2.58:routeP>=2.58)
@@ -532,9 +532,20 @@ function ensureFly(){
  flyFilm.hidden=true;document.body.append(flyFilm)
  flyFilm.src=$('#page-fly-lab').content.querySelector('video').dataset.film
 }
+// Choose line breaks and navigation spacing from the viewport, once per
+// layout. The projected laptop changes size and aspect during the zoom.
+function panelLayout(w,h){
+ const tall=W/H<1.17
+ const pad=w*(tall?.055:.039)
+ const ny=tall?Math.min(h*.112,Math.max(h*.083,60)):Math.max(h*.088,Math.min(h*.117,86))
+ // Fit the miniature header and meet the full-page size continuously.
+ const full=sizeNav(W,H)
+ const sz=Math.min(full,w*Math.max(.018,full/W),h*Math.max(.033,full/H))
+ return {tall,pad,ny,sz}
+}
 function pages(t,p){
  const move=ease(2.07,WORK,p),last=ease(LAST+.11,END,p)
- const pad=W*(W/H<1.17?.055:.039),ny=headerH(W,H),sz=sizeNav(W,H)
+ const {tall,pad,ny,sz}=panelLayout(W,H)
  const playing=!fastSkip&&p>WORK+.65*STEP&&p<WORK+3.35*STEP&&!isStatic&&!url.has('still')&&!document.querySelector('dialog[open]')
  if(motionFilm&&playing!==motionFilm._playing){
    motionFilm._playing=playing
@@ -545,7 +556,7 @@ function pages(t,p){
    box(0,0,W,H,SHEET)
    crop(0,0,W,H*(1-move))
    ctx.translate(0,-H*move*.69)
-   about(W,H,0,p,W/H<1.17,t)
+   about(W,H,0,p,tall,t)
  })
  if(move>0&&last<1)inside(()=>{
    ctx.translate(0,H*(1-move)-last*H*.37)
@@ -566,14 +577,10 @@ function pages(t,p){
    nav(W,ny,sz,'#fffdf6','in',true,pad)
  })
 }
-function headerH(w,h){
- return w/h<1.17?Math.min(h*.112,Math.max(h*.083,60)):Math.max(h*.088,Math.min(h*.117,86))
-}
-
 function display(w,h,t,p,on=true){
  const aboutIn=sheet(p)
- const c='#fffdf6',isTall=w/h<1.17
- const yStart=h*(1-aboutIn),sz=isTall?Math.min(w*.04,16):Math.min(w*.018,h*.033),pad=w*(isTall?.055:.039),ny=headerH(w,h)
+ const {tall,pad,ny,sz}=panelLayout(w,h)
+ const c='#fffdf6',yStart=h*(1-aboutIn)
  // The name and its baseline belong to the display. Only the paper moves across them.
  if(aboutIn<1)inside(()=>{
    const l=w*.845,left=(w-l)*.5,base=h*.595,cap=Math.min(h*.252,l*.139)
@@ -587,7 +594,7 @@ function display(w,h,t,p,on=true){
  })
  if(aboutIn>0)inside(()=>{
    ctx.translate(0,yStart);box(-2,0,w+4,h+1,'#f6f5ee');crop(0,0,w,h)
-   about(w,h,0,p,isTall,t)
+   about(w,h,0,p,tall,t)
  })
  // The header changes colour only at the moving paper boundary.
  if(yStart>0)inside(()=>{crop(0,0,w,yStart);nav(w,ny,sz,c,'in',on,pad)})

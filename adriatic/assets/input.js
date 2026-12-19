@@ -18,7 +18,7 @@ function sizeStage(){
 }
 function save(){try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(Object.entries(objects).map(([k,o])=>[k,[o.x,o.y]]))))}catch{}}
 try{for(let [k,[x,y]]of Object.entries(JSON.parse(localStorage.getItem(key)||'{}')))if(objects[k]&&Number.isFinite(x+y))position(objects[k],x,y,true)}catch{}
-// A guided click is interruptible. Wheel and touch always belong to the native page.
+// A guided click is interruptible. The page owns normal wheel and touch input.
 // A short interval entering and leaving Cortex absorbs a gentle upward
 // scroll. Scroll distance maps continuously to position across all seven works.
 let flight=null,swiping=false
@@ -28,7 +28,7 @@ function workStop(p){
 }
 const lag=.063
 function cancelFlight(){flight=null}
-for(let event of ['wheel','touchstart','pointerdown'])addEventListener(event,cancelFlight,{capture:true,passive:true})
+for(let event of ['touchstart','pointerdown'])addEventListener(event,cancelFlight,{capture:true,passive:true})
 addEventListener('keydown',e=>{if(['Home','End','PageUp','PageDown',' ','ArrowDown','ArrowUp','Tab'].includes(e.key))cancelFlight()})
 function go(q){
  let dist=abs(q-progress)
@@ -626,7 +626,19 @@ function swipe(el){
 }
 const inGallery=()=>progress>WORK-.135&&progress<LAST+.14&&!document.querySelector('dialog[open]')
 stage.addEventListener('wheel',e=>{
- if(!inGallery()||e.ctrlKey||Math.abs(e.deltaY)>=Math.abs(e.deltaX)||e.deltaX===0)return
+ const entering=flight&&progress<=1
+ cancelFlight()
+ if(e.ctrlKey||e.defaultPrevented)return
+ if(Math.abs(e.deltaY)>=Math.abs(e.deltaX)){
+   // WebKit can lose the wheel step that interrupts a pending scrollTo.
+   // Apply just that pixel delta once, then leave the rest of the gesture native.
+   if(entering&&e.cancelable&&e.deltaMode===0&&e.deltaY&&!e.shiftKey&&!e.metaKey){
+     e.preventDefault()
+     scrollBy({top:e.deltaY,behavior:'instant'})
+   }
+   return
+ }
+ if(!inGallery())return
  e.preventDefault()
  const card=W*(W/H<1.1?.838:.706)
  const travel=card+Math.min(W*.024,40)-(W-card-2*W*(W/H<1.1?.059:.069))/(FEATURED-1)
