@@ -581,9 +581,9 @@ function display(w,h,t,p,on=true){
  const aboutIn=sheet(p)
  const {tall,pad,ny,sz}=panelLayout(w,h)
  const c='#fffdf6',yStart=h*(1-aboutIn)
- // The name and its baseline belong to the display. Only the paper moves across them.
+ // Align the baseline with the waterline at rest and keep it fixed to the panel during zoom.
  if(aboutIn<1)inside(()=>{
-   const l=w*.845,left=(w-l)*.5,base=h*.595,cap=Math.min(h*.252,l*.139)
+   const l=w*.845,base=h*.58,cap=Math.min(h*.252,l*.139)
    setName('Marin Juršić',w*.5,base,l,cap*1.04,c)
    if(aboutIn<.12){
      ctx.globalAlpha=1-ease(.016,.052,aboutIn)
