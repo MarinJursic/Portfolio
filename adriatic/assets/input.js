@@ -20,7 +20,7 @@ function save(){try{localStorage.setItem(key,JSON.stringify(Object.fromEntries(O
 try{for(let [k,[x,y]]of Object.entries(JSON.parse(localStorage.getItem(key)||'{}')))if(objects[k]&&Number.isFinite(x+y))position(objects[k],x,y,true)}catch{}
 // A guided click is interruptible. The page owns normal wheel and touch input.
 // A short interval entering and leaving Cortex absorbs a gentle upward
-// scroll. Scroll distance maps continuously to position across all seven works.
+// scroll. Scroll distance maps continuously to position across the featured works.
 let flight=null,swiping=false
 function workStop(p){
  if(p<WORK)return Math.min(p+.14*ease(WORK-.62,WORK-.14,p),WORK)
@@ -110,7 +110,7 @@ function loop(ms){
  if(inGallery()&&idx!==lastAnnounced&&abs(idx-workNow)<.05){
    lastAnnounced=idx;announce(projects[idx].name+', '+(idx+1)+' of '+FEATURED)
  }
- const settled=!flyFilm?._playing&&progress>WORK+STEP*3.23&&progress<LAST+.105&&!workLift.some(v=>v>.001&&v<.999)
+ const settled=!flyFilm?._playing&&progress>WORK+STEP*(lendiiIndex+1.23)&&progress<LAST+.105&&!workLift.some(v=>v>.001&&v<.999)
  if(flight||phoneLift!==phoneGoal||(!isStatic&&!phoneCard.open&&!journal.open&&!settled)||grab||reading!==bookGoal||abs(progress-goal)>.0005)raf=requestAnimationFrame(loop)
 }
 document.addEventListener('click',e=>{if(e.detail&&performance.now()-touch<160&&e.target.closest('dialog')){e.preventDefault();e.stopImmediatePropagation()}},true)
@@ -167,6 +167,8 @@ function contact(){
 let ticking
 phoneCard.addEventListener('close',()=>clearInterval(ticking))
 const projectIDs=projects.map(p=>p.id),homeIDs=projectIDs.slice(0,FEATURED),detail=$('#detail'),homeTitle=document.title
+const flyIndex=projectIDs.indexOf('fly-lab')
+const animatedCards=[projectIDs.indexOf('cortex'),lendiiIndex,flyIndex]
 const description=$('meta[name=description]'),homeDescription=description.content
 const file=location.protocol==='file:',rootURL=new URL('.',location.href),startPage=location.href.split('#')[0]
 const base=document.createElement('base')
@@ -189,7 +191,7 @@ function parkIndex(id){
  const bounds=box.getBoundingClientRect()
  if(bounds.bottom<=0||bounds.top>=innerHeight)return null
  const offset=scrollY,liveTile=!!box.querySelector('canvas')
- if(i===8)ensureFly()
+ if(i===flyIndex)ensureFly()
  const scale=thumb.getBoundingClientRect().width/thumb.offsetWidth||1
  const source=motionSource(id,i,bounds,0,false)
  source.index={offset,thumb,box,tile,liveTile,scale,matte:box.classList.contains('matte')}
@@ -233,8 +235,8 @@ function mountIndex(){
      const i=Number(target.dataset.index)
      if(isIntersecting){
        active.set(i,target)
-       if(i===2)requestCover(i)
-       if(i===8){ensureFly();requestCover(i)}
+       if(i===lendiiIndex)requestCover(i)
+       if(i===flyIndex){ensureFly();requestCover(i)}
      }else active.delete(i)
    }
    manage()
@@ -242,7 +244,7 @@ function mountIndex(){
  function manage(){
    cancelAnimationFrame(frame)
    const play=!document.hidden&&!isStatic
-   for(const [i,m] of [[2,motionFilm],[8,flyFilm]])if(m){
+   for(const [i,m] of [[lendiiIndex,motionFilm],[flyIndex,flyFilm]])if(m){
      m._playing=play&&active.has(i)
      if(m._playing)m.play().catch(()=>{})
      else m.pause()
@@ -257,7 +259,7 @@ function mountIndex(){
    }
    frame=requestAnimationFrame(paint)
  }
- for(const i of [0,2,8]){
+ for(const i of animatedCards){
    const tile=detail.querySelector('.tile[href="'+routeFor(projectIDs[i])+'"] > div')
    if(!tile)continue
    const c=tile.querySelector('canvas')||tile.appendChild(document.createElement('canvas'))
@@ -345,15 +347,15 @@ function projectPath(source){
  const back=detail.querySelector('.return')
  const width=detail.clientWidth,height=detail.clientHeight
  const titleTravel=Math.max(height*.14,r.y+r.h-title.getBoundingClientRect().top+12)
- const neighbors=index?[]:[0,2,8].filter(n=>n!==i&&workRects[projectIDs[n]])
- const films=neighbors.map(n=>n===2?motionFilm:n===8?flyFilm:null).filter(Boolean)
+ const neighbors=index?[]:animatedCards.filter(n=>n!==i&&workRects[projectIDs[n]])
+ const films=neighbors.map(n=>n===lendiiIndex?motionFilm:n===flyIndex?flyFilm:null).filter(Boolean)
  for(const film of films)if(film.paused){film.play().catch(()=>{});film._playing=true}
  return {
    draw(q,ms){
      // Adjacent cards can still be visible around the opening. Keep just
      // their live portions moving while the clipping edge travels past.
      if(neighbors.length&&q<.99){
-       if(i!==0){sceneT+=bounds((ms-stamp)/1000,0,.06);stamp=Math.max(ms,stamp)}
+       if(id!=='cortex'){sceneT+=bounds((ms-stamp)/1000,0,.06);stamp=Math.max(ms,stamp)}
        for(const n of neighbors){
          const cell=workRects[projectIDs[n]]
          art(n,cell.x,cell.y,cell.w,cell.h,workNow-n,sceneT,mobile)

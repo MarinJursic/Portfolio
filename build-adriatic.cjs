@@ -1,6 +1,6 @@
 const { cpSync, copyFileSync } = require('node:fs')
 
-// The seven-project portfolio is prebuilt. Only these public files are served.
+// The portfolio is prebuilt. Only these public files are served.
 // Keep the original résumé URL and icons used by visitors and bookmarks.
 cpSync('adriatic', 'dist', { recursive: true })
 copyFileSync('public/Resume.pdf', 'dist/Resume.pdf')

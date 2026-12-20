@@ -181,7 +181,6 @@ function caption(i,x,y,w,size,room,visibility){
  }
  return height
 }
-const coatings=['#96bdde','#ddc18d','#c69b81','#93abbb','#70c1bd','#bcaae2','#83cac2']
 function wash(x,y,w,h,tint){
  inside(()=>{
    ctx.translate(x,y);ctx.scale(w,h)
@@ -192,7 +191,7 @@ function wash(x,y,w,h,tint){
 }
 function workBackdrop(p){
  const q=bounds((p-WORK)/STEP,0,FEATURED-1),index=Math.floor(q),blend=S(q-index)
- const a=coatings[index],z=coatings[Math.min(index+1,FEATURED-1)]
+ const a=projects[index].wash,z=projects[Math.min(index+1,FEATURED-1)].wash
  const tint='#'+[1,3,5].map(i=>Math.round(mix(parseInt(a.slice(i,i+2),16),parseInt(z.slice(i,i+2),16),blend)).toString(16).padStart(2,'0')).join('')
  box(0,0,W,H,'#eff2ee')
  wash(W*(.75+.17*cos(q*1.5)),H*.46,W*.92,H*1.1,tint+'92')
@@ -353,6 +352,7 @@ function about(w,h,f,p,phone,t){
  })
 }
 
+const lendiiIndex=projects.findIndex(p=>p.id==='lendii')
 let motionFilm,flyFilm,workLift=projects.map(()=>0)
 // The same source rectangle drives both the canvas gallery and the case hero.
 // x and y are offsets from the centre of the frame, scale is uniform.
@@ -380,8 +380,8 @@ function art(i,x,y,w,h,slide,t,mobile){
  inside(()=>{
   crop(x,y,w,h);ctx.translate(x,y)
   if(!master)ctx.imageSmoothingQuality='low'
-  const z=workLift[i]*.045
-  if(i===0){
+  const z=workLift[i]*.045,{id,tone}=projects[i]
+  if(id==='cortex'){
    const g=ctx.createRadialGradient(w*(.48+.12*slide),h*.36,0,w*.5,h*.5,w*.75)
    g.addColorStop(0,'#eef5fa');g.addColorStop(.59,'#ccdae7');g.addColorStop(1,'#93a8c0')
    box(0,0,w,h,g)
@@ -393,14 +393,14 @@ function art(i,x,y,w,h,slide,t,mobile){
    })
    const aw=w*(1+z),ah=h*(1+z)
    layer((a,b)=>desk.brain(t,a,b,slide,ux,uy),aw,ah,dx+(w-aw)/2,(h-ah)/2)
-  }else if(i===2){
+  }else if(id==='lendii'){
    const video=motionFilm?.readyState>=2&&!isStatic?motionFilm:bitmaps.window
    if(video)drawCover(i,video,w,h,slide);else box(0,0,w,h,'#7f4e3a')
    box(0,0,w,h,'#32121149')
    const {width:ww,x:offset}=logoPlacement(w,slide,mobile)
    if(bitmaps.lendLogo)ctx.drawImage(bitmaps.lendLogo,(w-ww)*.5+offset,h*.5-ww*93/976,ww,ww*93/488)
   }else{
-   const {id,tone}=projects[i],photo=id==='dna-atlas'&&mobile?bitmaps['dna-tall']||bitmaps[id]:bitmaps[id]
+   const photo=id==='dna-atlas'&&mobile?bitmaps['dna-tall']||bitmaps[id]:bitmaps[id]
    box(0,0,w,h,tone)
    if(photo){
     if(id==='dna-atlas'){
@@ -546,7 +546,7 @@ function panelLayout(w,h){
 function pages(t,p){
  const move=ease(2.07,WORK,p),last=ease(LAST+.11,END,p)
  const {tall,pad,ny,sz}=panelLayout(W,H)
- const playing=!fastSkip&&p>WORK+.65*STEP&&p<WORK+3.35*STEP&&!isStatic&&!url.has('still')&&!document.querySelector('dialog[open]')
+ const playing=!fastSkip&&abs((p-WORK)/STEP-lendiiIndex)<1.35&&!isStatic&&!url.has('still')&&!document.querySelector('dialog[open]')
  if(motionFilm&&playing!==motionFilm._playing){
    motionFilm._playing=playing
    if(playing)motionFilm.play().catch(()=>{});else motionFilm.pause()
@@ -777,9 +777,9 @@ function picture(k,v){
  return loads[k]
 }
 function requestCover(i){
- if(i===2)return Promise.all(['window','lendLogo'].map(k=>picture(k,window.maps[k])))
- if(i<=0||i>=projects.length)return
- const id=projects[i].id
+ const id=projects[i]?.id
+ if(!id||id==='cortex')return
+ if(id==='lendii')return Promise.all(['window','lendLogo'].map(k=>picture(k,window.maps[k])))
  if(id==='fly-lab')picture('flyStill','assets/fly.webp')
  if(id==='dna-atlas'&&W/H<1.10)return picture('dna-tall','assets/portfolio/dna-atlas-portrait.webp')
  return picture(id,'assets/portfolio/'+id+'-cover.webp')
