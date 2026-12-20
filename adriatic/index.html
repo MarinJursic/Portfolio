@@ -32,72 +32,86 @@ window.deskLoader=(()=>{
  const params=new URLSearchParams(location.search)
  // Direct links and returning to a project must preserve focus and scroll.
  const skip=params.has('return')||params.has('view')||location.hash||params.has('still')
- const animate=!skip&&!motion.matches&&!!number.animate
- let ready=false,frame=0,locked=[],wheels=[],resolve
+ let locked=[],timer,frame,closing=false,resolve
  const finished=new Promise(done=>{resolve=done})
  function lock(elements){
-   if(skip)return
+   if(skip||closing)return
    locked=Array.from(elements)
    for(const el of locked)el.inert=true
  }
  function hide(){
+   closing=true
+   clearTimeout(timer)
    cancelAnimationFrame(frame)
+   document.body.classList.remove('preparing')
    sheet.hidden=true
    for(const el of locked)el.inert=false
    locked=[]
    resolve()
  }
- function reveal(){
-   if(sheet.hidden)return
-   sheet.classList.add('exit')
-   Promise.allSettled(sheet.getAnimations().map(anim=>anim.finished)).then(hide)
- }
- // Reserve the last fifth for the first rendered frame. With slow assets
- // lengthen the intervals, then continue from the displayed value.
- let value=80,last=0,elapsed=0
- function settle(now){
-   if(sheet.hidden)return
-   elapsed+=last?Math.min(24,now-last):0
-   last=now
-   const interval=ready?11+(value-80)*.55:28*1.29**(value-80)
-   if(elapsed>=interval){
-     elapsed=Math.min(10,elapsed-interval)
-     number.textContent=++value
-     if(value===100){
-       sheet.classList.add('complete')
-       frame=requestAnimationFrame(reveal)
-       return
+ // Let quick loads render directly. The timer never gates the first frame.
+ // If scene setup occupied the main thread, check again at the next paint.
+ if(!skip||(!phoneLayout&&!params.has('still')))document.body.classList.add('preparing')
+ lock([document.getElementById('stage')])
+ if(!skip)timer=setTimeout(()=>{frame=requestAnimationFrame(show)},450)
+
+ // Keep the entire two-digit value on one timeline so WebKit cannot
+ // show a new units digit before the tens digit rolls over.
+ // Count more slowly as the wait grows. Only the ready signal can show 100.
+ const estimate=ms=>Math.min(98,Math.floor(99*(1-Math.exp(-ms/620))))
+ let counter
+ function show(){
+   sheet.hidden=false
+   if(!number.animate||motion.matches){
+     const start=performance.now()
+     function update(){
+       const value=estimate(performance.now()-start)
+       number.textContent=String(value).padStart(2,'0')
+       if(value<98)timer=setTimeout(update,250)
      }
+     update()
+     return
    }
-   if(value<98||ready)frame=requestAnimationFrame(settle)
-   else frame=0
+   const grid=document.createElement('span')
+   const time=i=>-620*Math.log(1-i/99)
+   const keys=Array.from({length:99},(_,i)=>{
+     const cell=document.createElement('span')
+     cell.textContent=String(i).padStart(2,'0')
+     grid.append(cell)
+     return {offset:time(i)/time(98),transform:'translate(-'+(i%10)*10+'%,-'+Math.floor(i/10)*10+'%)',easing:'steps(1,end)'}
+   })
+   number.replaceChildren(grid)
+   counter=grid.animate(keys,{duration:time(98),fill:'both'})
  }
  function finish(){
-   if(!animate||motion.matches||sheet.hidden){hide();return finished}
-   ready=true
-   elapsed=Math.min(10,elapsed)
-   if(!frame&&!wheels.length)frame=requestAnimationFrame(settle)
-   return finished
- }
- if(!skip||!phoneLayout)sheet.hidden=false
- lock([document.getElementById('stage')])
- if(animate){
-   // Two tiny digit strips stay on the compositor even while the main
-   // thread compiles the scene. Both use the same timeline and end at 80.
-   number.textContent=''
-   for(const [steps,cycles] of [[8,1],[10,8]]){
-     const strip=document.createElement('span')
-     strip.textContent='01234567890'.split('').join('\n')
-     number.append(strip)
-     wheels.push(strip.animate([{transform:'translateY(0)'},{transform:'translateY(-'+steps*10+'%)'}],
-       {duration:800/cycles,iterations:cycles,easing:'steps('+steps+',end)',fill:'forwards'}))
+   if(closing)return finished
+   const elapsed=counter?.currentTime
+   if(!elapsed||motion.matches){hide();return finished}
+   closing=true
+   document.body.classList.remove('preparing')
+   // Begin revealing immediately. If the number has barely started fading
+   // in, dissolve the sheet without flashing a full countdown or slide.
+   if(elapsed<140){
+     for(const a of sheet.querySelector('.percent').getAnimations())a.pause()
+     sheet.classList.add('brief')
+   }else{
+     const start=estimate(elapsed)
+     counter.cancel()
+     number.textContent=start
+     sheet.classList.add('exit')
+     // Complete the visible count during the first part of the slide.
+     const begin=performance.now()
+     function count(now){
+       const t=Math.max(0,Math.min(1,(now-begin)/135))
+       const value=start+Math.floor((100-start)*t)
+       number.textContent=value
+       if(value===100)sheet.classList.add('complete')
+       else frame=requestAnimationFrame(count)
+     }
+     frame=requestAnimationFrame(count)
    }
-   Promise.allSettled(wheels.map(w=>w.finished)).then(()=>{
-     if(sheet.hidden)return
-     wheels=[]
-     number.textContent=value
-     frame=requestAnimationFrame(settle)
-   })
+   Promise.allSettled(sheet.getAnimations().map(anim=>anim.finished)).then(hide)
+   return finished
  }
  return {lock,finish,hide}
 })()
