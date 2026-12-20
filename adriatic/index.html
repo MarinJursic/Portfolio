@@ -44,36 +44,41 @@ window.deskLoader=(()=>{
    clearTimeout(timer)
    cancelAnimationFrame(frame)
    document.body.classList.remove('preparing')
+   counter?.cancel()
    sheet.hidden=true
    for(const el of locked)el.inert=false
    locked=[]
    resolve()
  }
- // Let quick loads render directly. The timer never gates the first frame.
- // If scene setup occupied the main thread, check again at the next paint.
  if(!skip||(!phoneLayout&&!params.has('still')))document.body.classList.add('preparing')
  lock([document.getElementById('stage')])
- if(!skip)timer=setTimeout(()=>{frame=requestAnimationFrame(show)},450)
+ // Start the intro and load the scene together. Slow visits only wait
+ // for the scene. Reduced motion keeps the brief, delayed status only.
+ const minimum=1000,pace=420
+ const started=performance.now()
 
  // Keep the entire two-digit value on one timeline so WebKit cannot
  // show a new units digit before the tens digit rolls over.
  // Count more slowly as the wait grows. Only the ready signal can show 100.
- const estimate=ms=>Math.min(98,Math.floor(99*(1-Math.exp(-ms/620))))
+ const estimate=ms=>Math.min(98,Math.floor(99*(1-Math.exp(-ms/pace))))
  let counter
+ if(!skip){
+   if(motion.matches)timer=setTimeout(show,450)
+   else show()
+ }
  function show(){
    sheet.hidden=false
    if(!number.animate||motion.matches){
-     const start=performance.now()
      function update(){
-       const value=estimate(performance.now()-start)
+       const value=estimate(performance.now()-started)
        number.textContent=String(value).padStart(2,'0')
-       if(value<98)timer=setTimeout(update,250)
+       if(value<98)timer=setTimeout(update,motion.matches?250:32)
      }
      update()
      return
    }
    const grid=document.createElement('span')
-   const time=i=>-620*Math.log(1-i/99)
+   const time=i=>-pace*Math.log(1-i/99)
    const keys=Array.from({length:99},(_,i)=>{
      const cell=document.createElement('span')
      cell.textContent=String(i).padStart(2,'0')
@@ -85,33 +90,39 @@ window.deskLoader=(()=>{
  }
  function finish(){
    if(closing)return finished
-   const elapsed=counter?.currentTime
-   if(!elapsed||motion.matches){hide();return finished}
+   if(sheet.hidden||motion.matches){hide();return finished}
    closing=true
-   document.body.classList.remove('preparing')
-   // Begin revealing immediately. If the number has barely started fading
-   // in, dissolve the sheet without flashing a full countdown or slide.
-   if(elapsed<140){
-     for(const a of sheet.querySelector('.percent').getAnimations())a.pause()
-     sheet.classList.add('brief')
-   }else{
-     const start=estimate(elapsed)
-     counter.cancel()
-     number.textContent=start
-     sheet.classList.add('exit')
-     // Complete the visible count during the first part of the slide.
-     const begin=performance.now()
-     function count(now){
-       const t=Math.max(0,Math.min(1,(now-begin)/135))
-       const value=start+Math.floor((100-start)*t)
-       number.textContent=value
-       if(value===100)sheet.classList.add('complete')
-       else frame=requestAnimationFrame(count)
-     }
-     frame=requestAnimationFrame(count)
-   }
-   Promise.allSettled(sheet.getAnimations().map(anim=>anim.finished)).then(hide)
+   reveal()
    return finished
+ }
+ function reveal(){
+   if(motion.matches){hide();return}
+   // Use the animation clock so first paint and the minimum stay in sync.
+   const elapsed=counter ? (counter.currentTime??0) : performance.now()-started
+   if(elapsed<minimum||performance.now()-started<minimum){
+     frame=requestAnimationFrame(reveal)
+     return
+   }
+   clearTimeout(timer)
+   document.body.classList.remove('preparing')
+   // WebKit can already display the next step on the compositor.
+   // Advance one tick at the handoff so the number never rolls back.
+   const start=Math.min(98,estimate(elapsed)+1)
+   counter?.cancel()
+   number.textContent=start
+   sheet.classList.add('exit')
+   // Complete the visible count during the first part of the slide.
+   const begin=performance.now()
+   function count(now){
+     const t=Math.max(0,Math.min(1,(now-begin)/135))
+     const value=start+Math.floor((100-start)*t)
+     number.textContent=value
+     if(value===100)sheet.classList.add('complete')
+     else frame=requestAnimationFrame(count)
+   }
+   frame=requestAnimationFrame(count)
+   if(sheet.getAnimations)Promise.allSettled(sheet.getAnimations().map(anim=>anim.finished)).then(hide)
+   else timer=setTimeout(hide,460)
  }
  return {lock,finish,hide}
 })()
