@@ -205,7 +205,7 @@ function paint(){
  ruler.style.transform='scaleY('+fraction+')'
  for(let i=0;i<words.length;i++){
   const alpha=clamp(word-i,0,2)
-  if(lastWord<0||alpha!==clamp(lastWord-i,0,2))words[i].style.opacity=.54+.23*alpha
+  if(lastWord<0||alpha!==clamp(lastWord-i,0,2))words[i].style.opacity=.48+.26*alpha
  }
  lastWord=word
 }

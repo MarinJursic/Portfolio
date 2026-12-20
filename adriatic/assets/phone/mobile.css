@@ -271,7 +271,7 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
 }
 @keyframes bay-zoom{from{transform:scale(1)}to{transform:scale(1.14)}}
 @keyframes depart{from{opacity:1}to{opacity:0}}
-@keyframes word-reveal{from{opacity:.54}to{opacity:1}}
+@keyframes word-reveal{from{opacity:.48}to{opacity:1}}
 @keyframes reading{from{transform:scaleY(0)}to{transform:scaleY(1)}}
 @supports (animation-timeline:scroll(root block)) and (animation-range:0px 100svh){
  @media (prefers-reduced-motion:no-preference){

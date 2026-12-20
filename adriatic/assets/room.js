@@ -333,7 +333,7 @@ function about(w,h,f,p,phone,t){
       continue
     }
     const u=idx<0?1:ease(-3.9,3.9,cursor-idx)
-    const ink=Math.round(102-85*u),wt=Math.round(488+157*u)
+    const ink=Math.round(mix(130,17,u)),wt=Math.round(488+157*u)
     if(weight!==wt){
      ctx.fillStyle='rgb('+ink+','+(ink+5)+','+(ink+6)+')';ctx.font=wt+' '+size+'px Satoshi,Arial';weight=wt
     }
