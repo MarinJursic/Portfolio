@@ -75,7 +75,7 @@ home.innerHTML=`
   </div>
   <a class="desk-mail" href="mailto:${mail}">${mail}</a>
   <a id="scroll" aria-label="Scroll down to About" data-go="about" href="?view=about">
-   <span class="scroll-ring">${arrow('')}${arrow('')}</span>
+   <span class="scroll-pill" aria-hidden="true"></span>
   </a>
   <span id="gesture" class="sr">Tap to interact or slide sideways to move. Use the arrow keys to reposition.</span>
   <span id="announce" class="sr" role="status"></span>

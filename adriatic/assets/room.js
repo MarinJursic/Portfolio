@@ -601,29 +601,42 @@ function display(w,h,t,p,on=true){
  if(yStart>0)inside(()=>{crop(0,0,w,yStart);nav(w,ny,sz,c,'in',on,pad)})
  if(yStart<ny)inside(()=>{crop(0,yStart,w,h);nav(w,ny,sz,'#141414','in',on,pad)})
 }
-// Portrait uses a book-like title page around the complete panorama.
-// Keep the scene at its natural aspect ratio so every prop stays reachable.
-function scrollCue(y,sz,ink,enable){
-  const x=W/2,r=bounds(Math.min(sz*1.55,H*.03),16,24)
-  const mid=Math.min(y,H-bounds(H*.047,22,39))
-  const light=ink.startsWith('#fff'),active=hover==='scroll'
-  const color=active?(light?INK:SHEET):ink
-  // Match scroll-pass on phones. Taper each arrow before it reaches the rim.
-  const step=isStatic?0:ease(.7,1,(motionClock%2.8)/2.8)
+function scrollCue(y,enable,onPaper=false){
+  const height=bounds(Math.round(H*.07),32,60),width=Math.max(24,Math.round(height*.68))
+  const x=W/2,unit=height/60
+  const mid=Math.min(y,H-bounds(H*.047,20,44))
+  const weight=hover==='scroll'?2:1.5
+  // Match the phone wheel cycle, with a stationary mark for reduced motion.
+  const t=isStatic?0:(motionClock%2.4)/2.4
   inside(()=>{
     ctx.translate(x,mid)
-    ctx.shadowColor='transparent'
-    ellipse(0,0,r,r,active?ink:light?'#10181b80':SHEET)
-    ctx.lineWidth=1.25
-    ctx.strokeStyle=ink+'cc'
-    ctx.stroke()
-    const opacity=ctx.globalAlpha
-    for(const phase of [step,step-1]){
-      const strength=1-abs(phase)
-      if(strength<=0)continue
-      ctx.globalAlpha=opacity*strength
-      arrow(0,phase*r*.78,r*mix(.14,.43,strength),color,pi/2)
+    // On the ivory portrait page give just the strokes a fine contrasting edge.
+    const stroke=w=>{
+      if(onPaper){
+        ctx.strokeStyle='#10181ba0'
+        ctx.lineWidth=w+1.6
+        ctx.stroke()
+      }
+      ctx.lineWidth=w
+      ctx.strokeStyle='#fff'
+      ctx.stroke()
     }
+    if(!onPaper)shadow('#10181b99',3,0,1)
+    ctx.beginPath()
+    ctx.roundRect((weight-width)/2,(weight-height)/2,width-weight,height-weight,(width-weight)/2)
+    stroke(weight)
+    const opacity=ctx.globalAlpha
+    ctx.lineCap='round'
+    const wheel=(offset,alpha)=>{
+      if(!alpha)return
+      ctx.globalAlpha=opacity*alpha
+      ctx.beginPath()
+      ctx.moveTo(0,(offset-14)*unit)
+      ctx.lineTo(0,(offset-4)*unit)
+      stroke(Math.max(2.5,3.8*unit))
+    }
+    wheel(16*ease(.08,.69,t),1-ease(.52,.81,t))
+    wheel(0,ease(.58,.88,t))
   })
   if(enable)hit('scroll',x-42,Math.min(mid-30,H-60),84,60,17)
 }
@@ -631,6 +644,8 @@ function recede(a){
  const near=1/(1-.48*a)
  ctx.translate(W*.5,H*.711);ctx.scale(near,near);ctx.translate(-W*.5,-H*.711)
 }
+// Portrait uses a book-like title page around the complete panorama.
+// Keep the scene at its natural aspect ratio so every prop stays reachable.
 function titlePage(p,margin,sz,y,fade,a){
  const ink='#10181b'
  const spare=H-W*941/1672,top=.614*spare,low=H-.386*spare
@@ -667,7 +682,7 @@ function titlePage(p,margin,sz,y,fade,a){
    word('Software Engineer',edge,ty,fs,ink,'Satoshi',565,-.021)
    playLabel('deskMail','marin.jursic@gmail.com',W-edge,ty,fs,ink,'right',565,'Satoshi',p<.12)
   }
-  scrollCue(H-low>76?H-Math.min(52,Math.max(25,(H-low)*.285)):mid,Math.min(sz,(H-low)*.32),ink,p<.12)
+  scrollCue(H-low>76?H-Math.min(52,Math.max(25,(H-low)*.285)):mid,p<.12,true)
  })
 }
 function outside(p,t){
@@ -692,7 +707,7 @@ function outside(p,t){
   const fs=Math.min(sz,W*.021),c='#fffdf5'
   word('Software Engineer',margin,base,fs,c,'Satoshi',625,-.016)
   playLabel('deskMail','marin.jursic@gmail.com',W-margin,base,fs,c,'right',625,'Satoshi',p<.12)
-  scrollCue(Math.min(base-.07*fs,H-1.6*fs),Math.min(fs,H*.029),c,p<.12)
+  scrollCue(Math.min(base-.07*fs,H-1.6*fs),p<.12)
  })
 }
 let cam={},mapHits=null,panelKey='',panelHits={}
