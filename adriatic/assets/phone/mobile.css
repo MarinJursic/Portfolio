@@ -33,10 +33,18 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 .water:after,#contact:after{content:'';position:absolute;inset:0;background:linear-gradient(#03152559,#03244074 36%,#052e5738 52%,transparent 83%)}
 #table{position:absolute;width:var(--scene-width);height:var(--table-size);bottom:0;left:50%;margin-left:calc(-.5 * var(--scene-width));transform-origin:50% 24%;z-index:2;user-select:none;-webkit-user-select:none}
 #surface{width:100%;display:block;position:absolute;inset:0;pointer-events:none}
-#table:after{content:'';position:absolute;inset:68% 0 0;background:linear-gradient(transparent,#2d190db3);pointer-events:none}
+#table:after{content:'';position:absolute;inset:68% 0 0;background:linear-gradient(transparent,#231407d6);pointer-events:none}
+/* The 518 × 314 display sits inside the 1120 × 810 desk crop. */
+#panel-title{position:absolute;left:26.86%;top:3.31%;width:46.28%;height:38.81%;pointer-events:none}
 #laptop{position:absolute;inset:1.7% 26% 36%;z-index:1}
-#scroll{position:absolute;bottom:max(9px,calc(var(--safe) - 6px));left:50%;transform:translateX(-50%);z-index:4;font-size:14px;font-weight:650;letter-spacing:-.03em;display:flex;align-items:center;justify-content:center;flex-direction:column;min-width:68px;min-height:48px;gap:3px;text-shadow:0 1px 4px #140b00}
-#scroll svg{animation:drift 2.8s infinite}
+#scroll{position:absolute;bottom:max(9px,calc(var(--safe) - 6px));left:50%;transform:translateX(-50%);z-index:4;display:grid;place-items:center;width:84px;height:60px}
+#scroll .scroll-ring{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;box-shadow:inset 0 0 0 1.25px #fffdf5cc;background:#10181b80;color:#fffdf5}
+#scroll:is(:active,:focus-visible) .scroll-ring{background:var(--paper);color:var(--ink)}
+@media (hover:hover){#scroll:hover .scroll-ring{background:var(--paper);color:var(--ink)}}
+#route #scroll svg{grid-area:1/1;width:22px;height:22px;animation:scroll-pass 2.8s cubic-bezier(.333,0,.667,1) infinite}
+#route #scroll svg:first-child{opacity:0;animation-name:scroll-enter}
+@keyframes scroll-pass{0%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(17px) scale(.33)}}
+@keyframes scroll-enter{0%,70%{opacity:0;transform:translateY(-17px) scale(.33)}100%{opacity:1;transform:none}}
 @keyframes drift{50%{translate:0 3px}}
 .scene .intro{pointer-events:none;position:absolute;inset:var(--head) 0 calc(var(--table-size)*1.32);display:grid;align-content:center;justify-items:center;text-shadow:0 2px 20px #111c2c38}
 .scene .intro h1{font-size:min(16.7vw,calc(10 * var(--unit)));line-height:1.03;font-weight:680;letter-spacing:-.075em}
@@ -59,7 +67,7 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 .cone+.cone:before{background-size:27px;animation-delay:-4s}
 @keyframes hinge{from{rotate:5deg}to{rotate:-6deg}}
 /* Keep the desk ready to reverse without animating its hidden details. */
-.scene.covered :is(.prop,.cone):before,.scene.covered #scroll svg{animation-play-state:paused}
+.scene.covered :is(.prop,.cone):before,#route .scene.covered #scroll svg{animation-play-state:paused}
 #spill{position:absolute;inset:0;pointer-events:none}
 #spill i{display:block;position:absolute;border-radius:58% 47%;aspect-ratio:2.4;background:radial-gradient(ellipse at 68% 21%,#aa775d,#48200e 23%,#371504 70%,#291403);box-shadow:0 1px 1px #35180280}
 #wipe{position:absolute;right:7%;bottom:4%;z-index:5;padding:0 18px;background:var(--paper);color:var(--ink);height:44px;border-radius:24px;font-size:14px}
@@ -182,7 +190,7 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
  #book{left:-22%;width:34%;bottom:27%}
  #phone{right:-6%;width:23%;bottom:22%}
  #cup{right:-22%;width:23%}
- #scroll{bottom:3px}
+ #scroll{bottom:max(4px,calc(var(--safe) - 7px))}
  #work{padding-top:calc(var(--head) + 8px)}
  .strip{gap:3vw}
  .slide{flex-basis:73vw}

@@ -64,16 +64,19 @@ home.innerHTML=`
     <button class="cone" aria-label="Drop a pinecone"></button>
     <button class="cone" aria-label="Drop another pinecone"></button>
   </div>
-  <div class="intro"><h1>Marin Juršić</h1><p>Software engineer</p></div>
+  <div class="intro"><h1>Marin Juršić</h1><p>Software Engineer</p></div>
   <div id="table">
    <picture><source media="(orientation: landscape)" srcset="assets/phone/wide.webp"><img id="surface" src="${dir}desk.webp" alt="" fetchpriority="high" draggable="false"></picture>
+   <canvas id="panel-title" width="1036" height="628" aria-hidden="true"></canvas>
    <a id="laptop" data-go="about" href="?view=about" aria-label="Enter laptop and read about Marin"></a>
    <div id="spill" aria-hidden="true"></div>
    ${Object.entries(props).map(args=>obj(...args)).join('')}
    <button id="wipe" hidden>Wipe</button>
   </div>
   <a class="desk-mail" href="mailto:${mail}">${mail}</a>
-  <a id="scroll" data-go="about" href="?view=about">Scroll ${arrow('down')}</a>
+  <a id="scroll" aria-label="Scroll down to About" data-go="about" href="?view=about">
+   <span class="scroll-ring">${arrow('')}${arrow('')}</span>
+  </a>
   <span id="gesture" class="sr">Tap to interact or slide sideways to move. Use the arrow keys to reposition.</span>
   <span id="announce" class="sr" role="status"></span>
  </div>
@@ -276,6 +279,7 @@ addEventListener('scroll',()=>{
    return
  }
  position=scrollY
+ refreshTitle()
  if(!nativeScroll&&!scrollFrame)scrollFrame=requestAnimationFrame(paint)
 },{passive:true})
 function go(id,instant=false){
@@ -470,8 +474,21 @@ for(const cone of $$('.cone')){
 }
 const wide=matchMedia('(orientation:landscape)')
 const seen=new Set(),films=$$('video[data-url]',home)
+const panel=$('#panel-title')
+const panelContext=panel.getContext('2d')
+function paintTitle(){
+ panelContext.clearRect(0,0,panel.width,panel.height)
+ laptopTitle.draw(panelContext,panel.width,panel.height)
+}
+const laptopTitle=createLaptopTitle(paintTitle)
 let ready=false,halted=false
+function refreshTitle(){
+ const atDesk=position<=canopy+1&&!home.inert&&!phoneCard.open&&!journal.open
+ const loaded=ready&&document.documentElement.hasAttribute('data-phone-ready')
+ laptopTitle.play(loaded&&atDesk&&!halted&&!document.hidden,media.matches)
+}
 function refresh(){
+ refreshTitle()
  const play=ready&&!halted&&!document.hidden&&!light()
  for(const v of films){
    const active=play&&seen.has(v)&&(!home.inert||detail.contains(v))&&!(v.parentElement===water&&(wide.matches||last>=1))
@@ -501,6 +518,10 @@ const watch=new IntersectionObserver(entries=>{
 },{threshold:.12})
 for(const el of films)watch.observe(el)
 document.addEventListener('visibilitychange',refresh)
+for(const dialog of [journal,phoneCard]){
+ dialog.addEventListener('toggle',refreshTitle)
+ dialog.addEventListener('close',refreshTitle)
+}
 wide.addEventListener('change',()=>{
  finishLift()
  for(const obj of $$('.prop')){obj.dx=obj.dy=0;obj.style.translate=''}
@@ -764,7 +785,8 @@ deskLoader.lock(home.children)
 home.dataset.mounted=''
 Promise.allSettled([document.fonts.load('600 18px Satoshi'),...$$('#desk img').map(el=>el.decode())]).then(()=>{
  if(!home.hidden)resize()
- deskLoader.finish().then(()=>{document.documentElement.dataset.phoneReady=''})
+ paintTitle()
+ deskLoader.finish().then(()=>{document.documentElement.dataset.phoneReady='';refreshTitle()})
  Promise.race([cadence,new Promise(resolve=>setTimeout(()=>resolve(false),180))]).then(fast=>{
    use120=fast
    ready=true

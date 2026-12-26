@@ -577,18 +577,19 @@ function pages(t,p){
    nav(W,ny,sz,'#fffdf6','in',true,pad)
  })
 }
+const laptopTitle=createLaptopTitle()
+const loader=$('#loading')
 function display(w,h,t,p,on=true){
  const aboutIn=sheet(p)
  const {tall,pad,ny,sz}=panelLayout(w,h)
  const c='#fffdf6',yStart=h*(1-aboutIn)
  // Align the baseline with the waterline at rest and keep it fixed to the panel during zoom.
  if(aboutIn<1)inside(()=>{
-   const l=w*.845,base=h*.58,cap=Math.min(h*.252,l*.139)
-   setName('Marin Juršić',w*.5,base,l,cap*1.04,c)
+   laptopTitle.draw(ctx,w,h)
    if(aboutIn<.12){
      ctx.globalAlpha=1-ease(.016,.052,aboutIn)
      const y=h-.49*ny,fs=Math.min(sz*.915,w*.024,16)
-     word('Software engineer',pad,y,fs,c,'Satoshi',565,-.03)
+     word('Software Engineer',pad,y,fs,c,'Satoshi',565,-.03)
      playLabel('mail','marin.jursic@gmail.com',w-pad,y,fs,c,'right',563,'Satoshi',on&&aboutIn<.042)
    }
  })
@@ -603,10 +604,28 @@ function display(w,h,t,p,on=true){
 // Portrait uses a book-like title page around the complete panorama.
 // Keep the scene at its natural aspect ratio so every prop stays reachable.
 function scrollCue(y,sz,ink,enable){
-  const x=W/2
-  word('Scroll',x,y-.325*sz,sz,ink,'Satoshi',615,-.019,'center')
-  arrow(x,y+(.57+bounce()+(hover==='scroll'?.13:0))*sz,.414*sz,ink,pi/2)
-  if(enable)hit('scroll',x-33,y-23,66,46,17)
+  const x=W/2,r=bounds(Math.min(sz*1.55,H*.03),16,24)
+  const mid=Math.min(y,H-bounds(H*.047,22,39))
+  const light=ink.startsWith('#fff'),active=hover==='scroll'
+  const color=active?(light?INK:SHEET):ink
+  // Match scroll-pass on phones. Taper each arrow before it reaches the rim.
+  const step=isStatic?0:ease(.7,1,(motionClock%2.8)/2.8)
+  inside(()=>{
+    ctx.translate(x,mid)
+    ctx.shadowColor='transparent'
+    ellipse(0,0,r,r,active?ink:light?'#10181b80':SHEET)
+    ctx.lineWidth=1.25
+    ctx.strokeStyle=ink+'cc'
+    ctx.stroke()
+    const opacity=ctx.globalAlpha
+    for(const phase of [step,step-1]){
+      const strength=1-abs(phase)
+      if(strength<=0)continue
+      ctx.globalAlpha=opacity*strength
+      arrow(0,phase*r*.78,r*mix(.14,.43,strength),color,pi/2)
+    }
+  })
+  if(enable)hit('scroll',x-42,Math.min(mid-30,H-60),84,60,17)
 }
 function recede(a){
  const near=1/(1-.48*a)
@@ -645,7 +664,7 @@ function titlePage(p,margin,sz,y,fade,a){
   const fs=Math.min(sz*1.04,W*.034,(H-low)*.24)
   const ty=low+Math.min(40,(H-low)*.34)
   if(H-low>76){
-   word('Software engineer',edge,ty,fs,ink,'Satoshi',565,-.021)
+   word('Software Engineer',edge,ty,fs,ink,'Satoshi',565,-.021)
    playLabel('deskMail','marin.jursic@gmail.com',W-edge,ty,fs,ink,'right',565,'Satoshi',p<.12)
   }
   scrollCue(H-low>76?H-Math.min(52,Math.max(25,(H-low)*.285)):mid,Math.min(sz,(H-low)*.32),ink,p<.12)
@@ -671,7 +690,7 @@ function outside(p,t){
   recede(a)
   shadow('#06131aaf',6,1,1.4)
   const fs=Math.min(sz,W*.021),c='#fffdf5'
-  word('Software engineer',margin,base,fs,c,'Satoshi',625,-.016)
+  word('Software Engineer',margin,base,fs,c,'Satoshi',625,-.016)
   playLabel('deskMail','marin.jursic@gmail.com',W-margin,base,fs,c,'right',625,'Satoshi',p<.12)
   scrollCue(Math.min(base-.07*fs,H-1.6*fs),Math.min(fs,H*.029),c,p<.12)
  })
@@ -679,6 +698,7 @@ function outside(p,t){
 let cam={},mapHits=null,panelKey='',panelHits={}
 function render(t,p){
  routeP=p;motionClock=t
+ laptopTitle.play(p===0&&loader.hidden&&!reading&&!phoneLift,isStatic||url.has('still'))
  if(p<1&&flyFilm?._playing){flyFilm.pause();flyFilm._playing=false}
  if(p<1&&motionFilm?._playing){motionFilm.pause();motionFilm._playing=false}
  pageHits={}
@@ -696,7 +716,7 @@ function render(t,p){
  let ww=Math.min(W,1672*.31*s),hh=Math.min(H,1672*.188*sy),xx=x+836*s-ww/2,yy=y+534*sy-hh/2
  let old=ctx
  // One physical panel and one colour pipeline from the first frame to the last.
- const key=[ww,hh,xx,yy,p,reading>0,!!grab?.moved,hover].join('/')
+ const key=[ww,hh,xx,yy,p,reading>0,!!grab?.moved,hover,laptopTitle.revision].join('/')
  // At rest the display is a texture, so lifted objects can occlude it.
  // On approach paint once at output resolution, avoiding per-frame texture
  // uploads and mipmap generation for the entire animated page.

@@ -1,5 +1,5 @@
 if(!url.has('still')){
-const stage=$('#stage'),journal=$('#journal'),phoneCard=$('#phoneCard'),plant=k=>/^(pine|cone)/.test(k),labels={outhome:'Marin Juršić, home',outwork:'Selected work',outabout:'About',outcontact:'Contact',book:'Open notebook',cup:'Drag espresso or tap to spill',phone:'Open phone',laptop:'Enter the laptop',scroll:'Enter laptop screen',inhome:'Return to desk',inwork:'Selected work',inabout:'About Marin',incontact:'Contact Marin',back:'Back to desk',mail:'Email Marin',wipe:'Wipe coffee from table',pine:'Pick pine cone above sailboat',coneLeft:'Pick left pine cone',coneMid:'Pick pine cone below the fork',coneTip:'Pick cone by the twig',coneFar:'Pick right pine cone',coneHigh:'Pick high pine cone',
+const stage=$('#stage'),journal=$('#journal'),phoneCard=$('#phoneCard'),plant=k=>/^(pine|cone)/.test(k),labels={outhome:'Marin Juršić, home',outwork:'Selected work',outabout:'About',outcontact:'Contact',book:'Open notebook',cup:'Drag espresso or tap to spill',phone:'Open phone',laptop:'Enter the laptop',scroll:'Scroll down to About',inhome:'Return to desk',inwork:'Selected work',inabout:'About Marin',incontact:'Contact Marin',back:'Back to desk',mail:'Email Marin',wipe:'Wipe coffee from table',pine:'Pick pine cone above sailboat',coneLeft:'Pick left pine cone',coneMid:'Pick pine cone below the fork',coneTip:'Pick cone by the twig',coneFar:'Pick right pine cone',coneHigh:'Pick high pine cone',
 resume:'Résumé (PDF)',seeWork:'See selected work',archive:'All projects',deskMail:'Email Marin from the desk',...Object.fromEntries(projects.map(p=>[p.id,'View '+p.name])),contactMail:'Email marin.jursic@gmail.com',linked:'LinkedIn',git:'GitHub',cardLink:'Save contact',topLink:'Back to top'}
 const nodes={},media=matchMedia('(prefers-reduced-motion: reduce)'),key='marin-desk-v17'
 let live=false,changed=true,raf=0,stamp=0,bookGoal=0,stopping=false,dismissed=false,touch=0,layoutFixed=false,chosen=design,toast,stageTop=0
@@ -741,7 +741,10 @@ addEventListener('keydown',e=>{
 })
 stage.addEventListener('pointermove',e=>{if(e.pointerType==='mouse'&&!isStatic&&!grab){ux=e.clientX/W-.5;uy=e.clientY/H-.5}})
 addEventListener('scroll',update,{passive:true});addEventListener('resize',size);document.addEventListener('visibilitychange',()=>{
- if(document.hidden)for(const m of [motionFilm,flyFilm])if(m){m.pause();m._playing=false}
+ if(document.hidden){
+   laptopTitle.play(false,isStatic)
+   for(const m of [motionFilm,flyFilm])if(m){m.pause();m._playing=false}
+ }
  update()
 })
 media.onchange=()=>stop(media.matches)
