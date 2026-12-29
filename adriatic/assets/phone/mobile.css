@@ -33,7 +33,10 @@ body{background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased
 .water:after,#contact:after{content:'';position:absolute;inset:0;background:linear-gradient(#03152559,#03244074 36%,#052e5738 52%,transparent 83%)}
 #table{position:absolute;width:var(--scene-width);height:var(--table-size);bottom:0;left:50%;margin-left:calc(-.5 * var(--scene-width));transform-origin:50% 24%;z-index:2;user-select:none;-webkit-user-select:none}
 #surface{width:100%;display:block;position:absolute;inset:0;pointer-events:none}
-#table:after{content:'';position:absolute;inset:68% 0 0;background:linear-gradient(transparent,#231407d6);pointer-events:none}
+/* The same texture and shade continue below the visible controls. */
+#table:before,#table:after{content:'';position:absolute;pointer-events:none}
+#table:before{inset:calc(100% - 1px) 0 calc(-1px - var(--under));background:url(desk.webp) center bottom/100% auto no-repeat;transform:scaleY(-1)}
+#table:after{inset:68% 0 calc(-1px - var(--under));background:linear-gradient(transparent,#25160bba calc(100% - var(--under)),#2a1910 calc(100% - var(--under) + var(--table-size)*.32))}
 /* The 518 × 314 display sits inside the 1120 × 810 desk crop. */
 #panel-title{position:absolute;left:26.86%;top:3.31%;width:46.28%;height:38.81%;pointer-events:none}
 #laptop{position:absolute;inset:1.7% 26% 36%;z-index:1}
@@ -124,9 +127,12 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
 }
 
 #about,#work,#contact{position:relative;min-height:var(--panel);display:flex;flex-direction:column;padding:var(--head) var(--edge) var(--safe)}
+/* Let backgrounds reach the browser's outer edge while text and tap
+   targets stay inside the stable viewport, even mid-swipe. */
+#about,#work{min-height:calc(var(--panel) + var(--under));padding-bottom:calc(var(--safe) + var(--under))}
 #about{background:var(--paper)}
 .story{position:relative;margin:auto 0;padding:calc(7 * var(--unit)) 6vw calc(7 * var(--unit)) 0}
-.story h2{font-size:min(11.25vw,calc(6.9 * var(--unit)));line-height:1.035;letter-spacing:-.062em;font-weight:600;text-wrap:pretty}
+.story h2{font-size:min(11.8vw,calc(7.45 * var(--unit)));line-height:1.035;letter-spacing:-.062em;font-weight:600;text-wrap:pretty}
 .story strong{font-weight:695}
 .inset{display:inline-block;width:1.76em;height:.69em;border-radius:3px;background:url(bay.webp) center 67%/cover}
 .ruler,.track{display:block;background:#11171930;position:relative}
@@ -136,21 +142,21 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
 .more{font-size:clamp(15px,4vw,18px);font-weight:640}
 .more .down{animation:drift 3s infinite}
 #work{padding-inline:0;background:linear-gradient(#e8eef0 var(--head),#e8eef000 85%) #e8eef0;overflow:clip;isolation:isolate;justify-content:center}
-.ghost{position:absolute;width:100%;overflow:clip;font-size:32vw;top:18%;left:0;line-height:1;white-space:nowrap;letter-spacing:-.085em;font-weight:720;z-index:-1;opacity:.059}
-.label{margin:0 var(--edge) calc(9 * var(--unit))}
+.ghost{position:absolute;width:100%;height:var(--label-gap);overflow:clip;font-size:32vw;top:100%;left:0;line-height:1;white-space:nowrap;letter-spacing:-.085em;font-weight:720;z-index:-1;opacity:.059}
+.label{position:relative;padding-inline:var(--edge);--label-gap:calc(9 * var(--unit));margin-bottom:var(--label-gap)}
 .label h2{font-size:clamp(26px,8.35vw,50px);font-weight:655;letter-spacing:-.065em}
 .label a{font-size:clamp(13px,3.5vw,17px);font-weight:610;gap:.42em}
 #route .label svg{width:1em}
-.strip{position:relative;display:flex;gap:4vw;padding:0 var(--edge);scroll-padding-left:var(--edge);overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory}
-.strip:after{content:'';width:4vw;flex:none}
-.slide{flex:0 0 81vw;min-width:0;scroll-snap-align:start}
-.slide:focus-visible{outline-offset:-3px}
-.art{position:relative;width:100%;height:min(75vw,calc(39 * var(--unit)));display:grid;place-items:center;background:var(--tone);overflow:hidden}
+.strip{position:relative;display:flex;overflow-x:auto;overscroll-behavior-x:contain;scroll-snap-type:x mandatory}
+.slide{flex:0 0 100%;min-width:0;scroll-snap-align:start}
+.slide:focus-visible{outline-offset:-3px;outline-color:var(--ink)}
+.slide.touch-return:focus{outline:none;box-shadow:none}
+.art{position:relative;width:100%;height:min(91vw,calc(45 * var(--unit)),max(164px,var(--panel) - 306px));display:grid;place-items:center;background:var(--tone);overflow:hidden}
 .art>img{width:89%;max-height:90%;object-fit:contain;filter:drop-shadow(0 6px 10px #0e2c4229)}
 .art video,.art img{pointer-events:none;-webkit-user-drag:none}
 :is(.cortex,.lendii) .art>img:first-child{width:100%;height:100%;max-height:100%;position:absolute;inset:0;object-fit:cover;filter:none}
 .art .logotype{width:64%;position:absolute;z-index:1}
-.facts{opacity:0;transition:opacity .22s;display:grid;grid-template-columns:55% 45%;padding:20px 0 8px;gap:16px 0;font-size:clamp(16px,4.2vw,21px);font-weight:585;letter-spacing:-.027em}
+.facts{opacity:0;transition:opacity .22s;display:grid;grid-template-columns:55% 45%;padding:20px var(--edge) 8px;gap:16px 0;font-size:clamp(16px,4.2vw,21px);font-weight:585;letter-spacing:-.027em}
 .slide.active .facts,.slide:focus-visible .facts{opacity:1}
 .facts small{font-size:clamp(12px,3.25vw,16px);display:block;font-weight:510;letter-spacing:-.014em;color:#3b4e56;margin-bottom:6px}
 .facts h3{font-size:clamp(21px,6.38vw,34px);line-height:1;font-weight:690;letter-spacing:-.055em}
@@ -174,9 +180,19 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
  .scene .intro{inset:calc(var(--head) + 2 * var(--unit)) 0 auto}
  .water{bottom:calc(var(--table-size)*.48)}
  .story h2{font-size:clamp(34px,8.35vw,56px)}
- .art{height:min(68vw,calc(49 * var(--unit)))}
- .label{margin-bottom:calc(6 * var(--unit))}
- .ghost{top:12%}
+}
+/* Base compact spacing on the same stable panel as the scroll targets.
+   Browser chrome alone must not switch card sizes halfway through a pan. */
+@media (orientation:portrait){
+ #work{--room:clamp(0px,var(--panel) - 590px,80px)}
+ .label{--label-gap:min(calc(9 * var(--unit)),calc(5 * var(--unit) + var(--room) * .4))}
+ .facts{padding-block:calc(14px + var(--room) * .075) calc(var(--room) * .1);row-gap:calc(10px + var(--room) * .075)}
+ .track{margin-block:calc(3 * var(--unit) + var(--room) * .18) calc(6px + var(--room) * .075)}
+}
+/* Only switch the brain to a contained frame when it would be cropped. */
+.cortex .art{container-type:size;background:linear-gradient(#c8d6e4,#dee9f3,#c8d6e4)}
+@container (min-aspect-ratio:4/3){
+ #route .cortex .art :is(video,img){object-fit:contain;mask-image:linear-gradient(90deg,transparent calc(50% - 58cqh),black calc(50% - 46cqh),black calc(50% + 46cqh),transparent calc(50% + 58cqh))}
 }
 @media(orientation:landscape){
  #desk{min-height:max(var(--panel),320px)}
@@ -186,7 +202,8 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
  .scene .intro h1{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
  .scene .intro p{font-size:14px}
  #surface{left:-62.5%;width:225%}
- #table:after{inset:68% -63% 0}
+ #table:before{inset-inline:-62.5%;background-image:url(wide.webp)}
+ #table:after{inset-inline:-63%}
  .water{bottom:calc(var(--table-size)*.42)}
  .water img{object-position:center 55%}
  .water video{display:none}
@@ -196,24 +213,23 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
  #book{left:-22%;width:34%;bottom:27%}
  #phone{right:-6%;width:23%;bottom:22%}
  #cup{right:-22%;width:23%}
- #work{padding-top:calc(var(--head) + 8px)}
- .strip{gap:3vw}
- .slide{flex-basis:73vw}
- .facts{grid-template-columns:30% 26% 44%;font-size:16px;padding-top:12px}
+ #work{padding-bottom:calc(6px + var(--under))}
+ .facts{grid-template-columns:30% 26% 44%;font-size:clamp(14px,1.9vw,16px);padding-block:10px 0}
  .facts small{font-size:12px}
  .facts h3{font-size:21px}
  .facts .focus{grid-column:auto}
- .track{margin-top:calc(3 * var(--unit))}
- .art{height:calc(48 * var(--unit))}
- .cortex .art video,.cortex .art>img:first-child{mask-image:linear-gradient(90deg,transparent 8%,black 34%,black 66%,transparent 92%)}
- .cortex .art>img:first-child,#route .cortex .art video{object-fit:contain}
- .cortex .art{background:linear-gradient(#c8d6e4,#dee9f3,#c8d6e4)}
- .label{margin-bottom:calc(3 * var(--unit))}
+ .track{margin-block:calc(3 * var(--unit)) 6px}
+ .art{height:clamp(104px,calc(var(--panel) - 203px),calc(50 * var(--unit)))}
+ .art .logotype{width:min(48%,calc(86 * var(--unit)))}
+ .ghost{display:none}
+ .label{--label-gap:calc(3 * var(--unit))}
  .label h2{font-size:36px}
- .ghost{top:12%}
  .story{padding:calc(2 * var(--unit)) 5vw calc(2 * var(--unit)) 0}
  .story h2{font-size:clamp(32px,5.5vw,48px)}
- #contact{min-height:max(var(--panel),360px,100dvh)}
+ #contact{padding-bottom:var(--safe)}
+ #contact .links{padding-block:calc(1.25 * var(--unit));margin-bottom:0}
+ #contact .reach h2{font-size:min(14vw,calc(15 * var(--unit)))}
+ #contact .reach a{font-size:clamp(20px,3.8vw,30px)}
 }
 @media(orientation:landscape) and (max-aspect-ratio:17/10){
  #book{left:-3%}
@@ -248,29 +264,25 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
 
 /* Safari paints page content under the floating toolbar. Give that area a
    continuation of the desk without moving the laptop or its touch targets. */
-#desk{height:var(--panel);--under:0px;box-sizing:content-box;padding-bottom:var(--under)}
+#desk{height:var(--panel);box-sizing:content-box;padding-bottom:var(--under)}
 .scene{bottom:var(--under)}
 @supports (-webkit-touch-callout:none){
  @media (display-mode:browser){
   /* Match the exposed page edge behind Safari's floating toolbar to the
      last stop of the sea gradient, including the final part of the scroll. */
   :root{--sea-edge:#061d32}
-  :is(html,body):has(#mast:is([data-section=work],[data-section=contact])){background-color:var(--sea-edge)}
+  :is(html,body):has(#mast[data-section=contact]){background-color:var(--sea-edge)}
+  :is(html,body):has(#mast[data-section=work]){background-color:#e8eef0}
+  :is(html,body):has(#mast[data-section=desk]){background-color:#213d54}
  }
  @media (orientation:portrait) and (display-mode:browser){
-  @supports not ((animation-timeline:scroll(root block)) and (animation-range:0px 100svh)){
-   :is(html,body):has(#mast[data-section=desk]){background-color:#213d54}
-  }
-  :root{--toolbar:calc(68px + var(--bar-space,max(0px,100lvh - 100svh)))}
   /* Let Safari uncover the desk under its toolbar along with the page.
      A fixed sheet leaves a white tint there for the entire transition. */
   #loading{
-   position:absolute;inset:0 0 auto;height:calc(100svh + var(--toolbar) + var(--canopy));
-   padding-block:var(--canopy) var(--toolbar)
+   position:absolute;inset:0 0 auto;height:calc(100svh + var(--under) + var(--canopy));
+   padding-block:var(--canopy) var(--under)
   }
-  #desk{--under:var(--toolbar);background:#51372c}
-  #table:before{content:'';position:absolute;inset:calc(100% - 1px) 0 calc(-1px - var(--under));pointer-events:none;
-   background:linear-gradient(to top,#2d190db3,#352219 53%),url(desk.webp) center bottom/100% auto no-repeat;transform:scaleY(-1)}
+  #desk{background:#51372c}
  }
 }
 /* Keep the zoom, sky and fades on the same timeline as the incoming sheet.
@@ -300,13 +312,21 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
  }
 }
 #route .slide:active{opacity:1}
-/* Only a viewport-sized layer moves. The underlying strip keeps its native
-   scroll offset and the reader scrolls independently once the zoom settles. */
-#detail.reader{position:fixed;inset:0;min-height:0;z-index:85;overflow-y:auto;overscroll-behavior:contain}
+/* Keep the reader scrollable independently. Mobile Safari clips fixed
+   layers at both toolbars, so anchor it at the parked page offset there.
+   Measure the animation from this same frame in both directions. */
+#detail.reader{position:fixed;inset:calc(-1 * var(--canopy)) 0 calc(-1 * var(--under));padding-bottom:var(--under);min-height:0;z-index:85;overflow-y:auto;overscroll-behavior:contain}
+@supports (-webkit-touch-callout:none){
+ @media (display-mode:browser){
+  #detail.reader{position:absolute;top:calc(var(--reader-top) - var(--canopy));bottom:auto;height:calc(100dvh + var(--canopy) + var(--under))}
+ }
+}
+#detail.reader .hero{padding-top:calc(var(--bar) + 1.4svh + var(--canopy))}
+#detail.reader .catalog{padding-top:calc(var(--bar) + 6svh + var(--canopy))}
+#detail.reader article:not(.lendii,.seafloor-reconstruction) .hero-art{margin-top:var(--canopy)}
 #detail.reader.moving{touch-action:pinch-zoom;overflow:hidden;will-change:clip-path}
 #detail.reader.moving .hero{z-index:1}
 #detail.reader.moving .bar{transition:none}
-#detail.reader .bar.light{background:linear-gradient(#07152785,#07152740 62%,transparent)}
 #detail.reader .hero-art video{pointer-events:none}
 #detail.reader .hero-art img.poster{filter:none}
 #detail.reader .lendii .hero-art{background:#101823;inset:0 auto 0 50%;width:max(100%,calc(var(--reader-height,100svh) * 16 / 9));translate:-50% 0}
@@ -331,24 +351,26 @@ body:has(dialog.closing):after{content:'';position:fixed;inset:0;background:#031
    actual sky under the clock instead. The snap area covers the full page
    below that inset so even the smallest downward swipe stays free. */
 @supports (-webkit-touch-callout:none) and (animation-timeline:scroll(root block)) and (animation-range:0px 100svh){
+ @media (display-mode:browser){
+  /* A painted fixed bar can leave a solid strip behind after rotation.
+     Pin the navigation to the same compositor timeline as the scene. */
+  #mast[data-section]{
+   position:absolute;pointer-events:none;animation:pin-back auto linear both;
+   animation-timeline:scroll(root block);animation-range:0px var(--nav-travel,500svh)
+  }
+  #mast:is([data-section=desk],[data-section=contact]){background:none}
+  #mast a{pointer-events:auto}
+  #mast:is([data-section=about],[data-section=work]):before{
+   content:'';position:absolute;inset:calc(-1 * var(--canopy)) 0 0;background:inherit;z-index:-1
+  }
+  @keyframes pin-back{from{transform:translateY(0)}to{transform:translateY(var(--nav-travel,500svh))}}
+ }
  @media (orientation:portrait) and (display-mode:browser){
   :root{--canopy:max(0px,68px - env(safe-area-inset-top,0px))}
-  /* Reserve the same canopy offset before the phone script mounts. */
   /* Keep one oversized area throughout. Toggling snap at the About
      boundary can make WebKit retarget a swipe that's still coasting. */
   :root{scroll-snap-type:y proximity}
   #route:before{content:'';position:absolute;top:var(--canopy);left:0;right:0;bottom:0;scroll-snap-align:start;pointer-events:none}
-  #mast[data-section]{background:none;pointer-events:none}
-  #mast a{pointer-events:auto}
-  /* Paint the opaque navigation backing on the page. A fixed backing can
-     leave its last sampled color behind when returning from Work. */
-  #route:has(#mast[data-section=about]):after{background:var(--paper)}
-  #route:has(#mast[data-section=work]):after{background:#e8eef0}
-  #route:has(#mast:is([data-section=about],[data-section=work])):after{
-   content:'';position:absolute;inset:calc(-1 * var(--canopy)) 0 auto;height:calc(var(--head) + var(--canopy));z-index:10;
-   pointer-events:none;animation:pin-back auto linear both;animation-timeline:scroll(root block);animation-range:0px var(--nav-travel,500svh)
-  }
-  @keyframes pin-back{from{transform:translateY(0)}to{transform:translateY(var(--nav-travel,500svh))}}
   /* Keep the Contact controls in the clear viewport while the sky reaches
      behind the clock. The reserved space keeps it clear of the last card. */
   #contact{margin-top:var(--canopy)}

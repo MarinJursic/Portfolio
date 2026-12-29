@@ -143,6 +143,7 @@ window.mountCase=function(root,options={}){
  }
  if(window.phoneLayout&&window.IntersectionObserver){
    // Direct phone links scroll the document, outside the home page reader.
+   document.body.style.setProperty('--case-top',getComputedStyle(hero).backgroundColor)
    // The markers follow the hero and safe area as the viewport changes.
    const watchEdge=(height,update)=>{
      const edge=document.createElement('span')

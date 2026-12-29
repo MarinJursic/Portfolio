@@ -89,8 +89,7 @@ home.innerHTML=`
  <div class="more"><a href="Resume.pdf?v=lemon" target="_blank" rel="noopener" aria-label="Résumé (PDF)">Résumé ${arrow('out')}</a>${anchor('Selected work '+arrow('down'),'work')}</div>
 </section>
 <section id="work" aria-labelledby="selected" tabindex="-1">
- <div class="ghost" aria-hidden="true">Cortex</div>
- <div class="label"><h2 id="selected">Selected work</h2><a href="work/" data-open="archive">${grid} All projects</a></div>
+ <div class="label"><div class="ghost" aria-hidden="true">Cortex</div><h2 id="selected">Selected work</h2><a href="work/" data-open="archive">${grid} All projects</a></div>
  <div class="strip" role="region" aria-label="Featured projects, swipe to explore">${chosen.map(card).join('')}</div>
  <div class="track" aria-hidden="true"><i></i></div>
 </section>
@@ -217,6 +216,7 @@ function paint(){
 let viewportWidth=innerWidth,viewportHeight=innerHeight,position=scrollY
 function reposition(y){
  position=y
+ if(home.inert)detail.style.setProperty('--reader-top',position+'px')
  window.scrollTo({top:y,behavior:'instant'})
 }
 function resize(){
@@ -232,9 +232,9 @@ function resize(){
    const ends=[deskHeight-line,workY-line,contactY-line,deskHeight]
    marks.forEach((mark,i)=>mark.style.height=Math.ceil(ends[i])-1+'px')
  }
- if(canopy&&oldContact!==contactY)home.style.setProperty('--nav-travel',contactY+'px')
+ if(oldContact!==contactY)home.style.setProperty('--nav-travel',contactY+'px')
  readStart=canopy+.42*(deskHeight-canopy)
- readSpan=.6*aboutHeight
+ readSpan=deskHeight-readStart
  if(nativeScroll&&(oldCanopy!==canopy||oldHeight!==deskHeight||oldAbout!==aboutHeight)){
    scene.parentElement.style.setProperty('--travel',(deskHeight-canopy)+'px')
    const unit=readSpan/(words.length+2)
@@ -589,7 +589,7 @@ function sourceFrame(link){
  const img=$('img',container),r=img.getBoundingClientRect()
  const ratio=img.naturalWidth/img.naturalHeight
  const full=link.classList.contains('lendii')
- const crop=full||link.classList.contains('cortex')&&!wide.matches
+ const crop=getComputedStyle(img).objectFit==='cover'
  const fit=crop?Math.max:Math.min
  const logo=full?$('.logotype',container).getBoundingClientRect():null
  const width=ratio?fit(r.width,r.height*ratio):r.width
@@ -602,7 +602,8 @@ function animateCase(from,back,done,elapsed){
  const fit=full?Math.max:Math.min
  const target=ratio?fit(b.width,b.height*ratio):b.width
  const origin='translate3d('+(a.x-b.x+(a.width-b.width)*.5)+'px,'+(a.y-b.y+(a.height-b.height)*.5)+'px,0) scale('+(width/target)+')'
- const shape='inset('+[a.top,innerWidth-a.right,innerHeight-a.bottom,a.left].map(n=>n+'px').join(' ')+')'
+ const frame=detail.getBoundingClientRect()
+ const shape='inset('+[a.top-frame.top,frame.right-a.right,frame.bottom-a.bottom,a.left-frame.left].map(n=>n+'px').join(' ')+')'
  const opts={duration:420,easing:'cubic-bezier(.32,.02,.14,1)',direction:back?'reverse':'normal',fill:'both'}
  const mark=from.logo&&$('h1 img',detail)
  const m=mark?.getBoundingClientRect()
@@ -662,6 +663,7 @@ function open(id,source,push=true,elapsed){
  if(push)history.pushState({phoneCase:id},'',location.protocol==='file:'?'#work/'+id:source.href)
  document.title=tmpl.dataset.title;description.content=tmpl.dataset.description
  home.inert=true
+ detail.style.setProperty('--reader-top',position+'px')
  detail.style.setProperty('--reader-height',readerHeight+'px')
  detail.classList.add('reader')
  detail.classList.toggle('moving',!!from)
@@ -736,6 +738,9 @@ function close(id,elapsed){
   page='';dispose=null;leaving=false
   document.title=originTitle;description.content=originText
   previous?.focus({preventScroll:true})
+  if(previous?.classList.contains('touch-return')){
+    previous.addEventListener('blur',e=>e.target.classList.remove('touch-return'),{once:true})
+  }
   paint();refresh()
   if(id)go(id,true)
  },elapsed)
@@ -754,7 +759,12 @@ document.addEventListener('click',e=>{
  const a=e.target.closest('a')
  if(!a)return
  if(a.dataset.go){e.preventDefault();go(a.dataset.go);return}
- if(a.dataset.open){e.preventDefault();open(a.dataset.open,a);return}
+ if(a.dataset.open){
+   e.preventDefault()
+   // Safari may apply the keyboard ring after a touch return.
+   if(a.classList.contains('slide'))a.classList.toggle('touch-return',e.detail>0)
+   open(a.dataset.open,a);return
+ }
  if(page&&a.matches('[data-return],.bar a,.end a')&&a.href.includes('?view=')){
    e.preventDefault()
    if(leaving)return

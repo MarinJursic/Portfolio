@@ -1,13 +1,26 @@
-/* Keep the desk, reading range and gallery on the same small viewport. */
+/* Reserve toolbar travel once. Safari's floating controls also reveal
+   the page underneath, even with the address field fully expanded. */
+:root{--under:var(--bar-space,max(0px,100lvh - 100svh))}
+@supports (-webkit-touch-callout:none){
+ @media (orientation:portrait) and (display-mode:browser){
+  :root{--under:calc(68px + var(--bar-space,max(0px,100lvh - 100svh)))}
+  /* A direct project URL starts at scroll zero, where Safari samples
+     the document color for the area behind the clock. */
+  body.document:has(.bar:not(.solid-bar)){background-color:var(--case-top,#f6f5ee)}
+ }
+}
 #phone-size{position:fixed;box-sizing:border-box;inset:0 auto auto 0;width:100%;height:100svh;visibility:hidden;pointer-events:none;contain:strict;
  padding-bottom:env(safe-area-inset-bottom);padding-top:max(0px,100lvh - 100svh)}
 /* Override the individual project heights on both direct links and the
    gallery reader. Keep the hero fixed while the browser bars animate. */
-#detail article .hero{min-height:var(--reader-height,var(--panel,100svh))!important}
-#detail{--edge:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right));--bar:calc(65px + env(safe-area-inset-top))}
+#detail article .hero{min-height:calc(var(--reader-height,var(--panel,100svh)) + var(--canopy,0px) + var(--under))!important}
+#detail article .project-head{margin-bottom:var(--under)}
+#detail article:not(.lendii,.seafloor-reconstruction) .hero-art{margin-bottom:var(--under)}
+#detail{--side:var(--edge);--edge:max(5.5vw,env(safe-area-inset-left),env(safe-area-inset-right));--bar:calc(65px + env(safe-area-inset-top))}
 #detail .bar{padding-top:env(safe-area-inset-top);font-size:clamp(12px,3.54vw,16px)}
 #detail .bar .get{min-height:44px;width:7em}
 #detail .return{min-height:44px;bottom:max(15px,env(safe-area-inset-bottom))}
+#detail .cortex .hero{background-color:#cddbe8}
 #detail .cortex .hero-art:before{display:none}
 #detail .cortex .hero-art :is(img,video){mask-image:radial-gradient(ellipse 75% 62%,black 42%,transparent 87%);object-fit:contain}
 #detail .filters button{min-height:44px}
